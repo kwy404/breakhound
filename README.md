@@ -10,7 +10,7 @@
 [![CI](https://github.com/kwy404/breakhound/actions/workflows/ci.yml/badge.svg)](https://github.com/kwy404/breakhound/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/kwy404/breakhound/blob/main/LICENSE)
 
-English | [Português (Brasil)](https://github.com/kwy404/breakhound/blob/main/i18n/README.pt-BR.md)
+English | [Português (Brasil)](https://github.com/kwy404/breakhound/blob/main/i18n/README.pt-BR.md) | [Español](https://github.com/kwy404/breakhound/blob/main/i18n/README.es.md) | [日本語](https://github.com/kwy404/breakhound/blob/main/i18n/README.ja.md)
 
 [Website and live demo](https://kwy404.github.io/breakhound/) · [Guides](https://kwy404.github.io/breakhound/guides.html) · [npm](https://www.npmjs.com/package/breakhound)
 
@@ -34,7 +34,7 @@ npx breakhound my-lib --json --output report.json
 npx breakhound my-lib --only 'format*' --rules nan-leak,roundtrip
 ```
 
-Run `npx breakhound --help` for every option. A typo such as `--jsn` gets a "did you mean" hint.
+Run `npx breakhound --help` for every option. A typo such as `--jsn` gets a "did you mean" hint, and so do an unknown time zone in `--zones` (`America/New_Yrok`) and an `--only` pattern that matches no exported function. `--seed` takes a whole number of 0 or more, and `--max-calls` and `--timeout` a whole number of 1 or more.
 
 ## Compare two versions
 
@@ -97,6 +97,7 @@ Each rule comes from a bug that Alexandre Kohler fixed in open source, for examp
 - [vueleap](https://kwy404.github.io/vueleap/): migrate Vue 2 to Vue 3 with one command.
 - [numberparrot](https://kwy404.github.io/numberparrot/): parse localized number and currency strings.
 - [Voodoo.js](https://kwy404.github.io/Voodoo.js/): tiny reactive attributes for plain HTML.
+- [glyphfox](https://kwy404.github.io/glyphfox/): icons with animation and smart states.
 - [Monsoon](https://kwy404.github.io/monsoon/): utility-first CSS with no build step.
 - [cookieowl](https://kwy404.github.io/cookieowl/): cookie consent banner for LGPD and GDPR that blocks trackers until consent.
 - [installkite](https://kwy404.github.io/installkite/): make a website installable and offline capable.
@@ -108,7 +109,7 @@ Each rule comes from a bug that Alexandre Kohler fixed in open source, for examp
 
 Made by Alexandre Kohler ([GitHub](https://github.com/kwy404), [LinkedIn](https://www.linkedin.com/in/alexandre-silva-173687256/)).
 
-The [website](https://kwy404.github.io/breakhound/) is built with [Monsoon](https://kwy404.github.io/monsoon/), and its interactive parts are built with [Voodoo.js](https://kwy404.github.io/Voodoo.js/).
+The [website](https://kwy404.github.io/breakhound/) is in English, Portuguese, Spanish and Japanese. Built with [Monsoon](https://kwy404.github.io/monsoon/), [Voodoo.js](https://kwy404.github.io/Voodoo.js/) and [glyphfox](https://kwy404.github.io/glyphfox/).
 
 ## License
 
