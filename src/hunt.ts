@@ -6,6 +6,7 @@ import type { ExecContext, Plan, Violation } from './oracles/types';
 import { Pool, type CallResult } from './runner/pool';
 import { resolveTarget } from './resolve';
 import { shrinkCandidates } from './shrink';
+import { hint, isTimeZone, knownTimeZones } from './suggest';
 import type { Finding, FunctionInfo, HuntOptions, HuntStatus, Report, Severity } from './types';
 import { argsComplexity, argsSource, valueKey } from './values';
 import { VERSION } from './version';
@@ -149,6 +150,8 @@ export async function hunt(target: string, options: HuntOptions = {}): Promise<R
   const maxCalls = options.maxCalls ?? 20000;
   const timeout = options.timeout ?? 2000;
   const zones = options.zones?.length ? [...options.zones] : DEFAULT_ZONES;
+  const badZone = zones.find((z) => !isTimeZone(z));
+  if (badZone !== undefined) throw new Error(`unknown time zone: ${badZone}.${hint(badZone, knownTimeZones())}`);
   const rules = options.rules?.length ? [...options.rules] : [...RULE_IDS];
   const progress = options.onProgress ?? (() => {});
   const emit = options.onEvent ?? (() => {});
@@ -177,6 +180,13 @@ export async function hunt(target: string, options: HuntOptions = {}): Promise<R
     for (const s of extraction.skipped) emit({ type: 'skipped', id: s.id, reason: s.reason });
     let functions = extraction.functions;
     if (options.only?.length) functions = functions.filter((f) => matches(f, options.only ?? []));
+    if (options.only?.length && !functions.length && extraction.functions.length) {
+      const names = [...new Set(extraction.functions.map((f) => f.name))];
+      const first = options.only[0] as string;
+      throw new Error(
+        `no exported function matches --only ${options.only.join(',')}.${hint(first, names)} Exported: ${names.slice(0, 12).join(', ')}${names.length > 12 ? `, and ${names.length - 12} more` : ''}.`,
+      );
+    }
     if (options.exclude?.length) functions = functions.filter((f) => !matches(f, options.exclude ?? []));
     const pkgId = packageIdentifier(resolved.name);
     const primarySize = Math.max(1, Math.min(3, cpus().length - 1));

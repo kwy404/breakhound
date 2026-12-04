@@ -9,7 +9,10 @@ import { writeGithubOutputs } from './report/github';
 import { formatTerminal } from './report/terminal';
 import { createProgress, renderTty } from './report/tty';
 import type { HuntEvent, Report, RuleId, Severity } from './types';
+import { hint, isTimeZone, knownTimeZones } from './suggest';
 import { VERSION } from './version';
+
+export { suggest } from './suggest';
 
 export const HELP = `breakhound
 Point it at any JavaScript package. It sniffs out the bugs.
@@ -69,40 +72,6 @@ const OPTIONS = {
   version: { type: 'boolean', short: 'V' },
   help: { type: 'boolean', short: 'h' },
 } as const;
-
-/** Edit distance, for "did you mean" hints. */
-function distance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    let prev = row[0] as number;
-    row[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const next = row[j] as number;
-      row[j] = Math.min(next + 1, (row[j - 1] as number) + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = next;
-    }
-  }
-  return row[b.length] as number;
-}
-
-/** The closest candidate, when it is close enough to be a typo. */
-export function suggest(input: string, candidates: readonly string[]): string | undefined {
-  let best: string | undefined;
-  let score = Infinity;
-  for (const c of candidates) {
-    const d = input.length >= 3 && c.startsWith(input) ? 0.5 : distance(input, c);
-    if (d < score) {
-      score = d;
-      best = c;
-    }
-  }
-  return best !== undefined && score <= Math.max(1, Math.floor(input.length / 3)) ? best : undefined;
-}
-
-const hint = (input: string, candidates: readonly string[], prefix = '') => {
-  const s = suggest(input, candidates);
-  return s ? ` Did you mean ${prefix}${s}?` : '';
-};
 
 function parse(argv: readonly string[]) {
   try {
@@ -171,15 +140,19 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
   const failOn = values['fail-on'] as Severity | undefined;
   if (failOn && !SEVERITIES.includes(failOn)) throw new Error(`--fail-on must be one of ${SEVERITIES.join(', ')}.${hint(failOn, SEVERITIES)}`);
   const baseline = values.baseline ? readBaseline(values.baseline, io.cwd) : undefined;
-  const number = (name: string, value: string | undefined) => {
+  const number = (name: string, value: string | undefined, min: number) => {
     if (value === undefined) return undefined;
     const n = Number(value);
-    if (!Number.isFinite(n) || n < 0) throw new Error(`--${name} must be a non negative number`);
+    if (!value.trim() || !Number.isInteger(n) || n < min) throw new Error(`--${name} must be a whole number of ${min} or more, got ${JSON.stringify(value)}`);
     return n;
   };
-  const seed = number('seed', values.seed);
-  const maxCalls = number('max-calls', values['max-calls']);
-  const timeout = number('timeout', values.timeout);
+  const seed = number('seed', values.seed, 0);
+  const maxCalls = number('max-calls', values['max-calls'], 1);
+  const timeout = number('timeout', values.timeout, 1);
+  const zones = list(values.zones) ?? [];
+  for (const zone of zones) {
+    if (!isTimeZone(zone)) throw new Error(`unknown time zone: ${zone}.${hint(zone, knownTimeZones())} Use IANA names such as UTC,America/New_York.`);
+  }
 
   const noColor = Boolean(values['no-color']) || Boolean(io.env.NO_COLOR);
   const plain = Boolean(values.plain) || !io.stdout.isTTY || noColor || Boolean(values.json) || Boolean(values.output);
@@ -233,7 +206,7 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
       ...(seed !== undefined ? { seed } : {}),
       ...(maxCalls !== undefined ? { maxCalls } : {}),
       ...(timeout !== undefined ? { timeout } : {}),
-      zones: list(values.zones) ?? [],
+      zones,
       onProgress: (message) => logger.debug(message),
       onStatus: (status) => {
         if (!progress) return;

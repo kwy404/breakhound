@@ -91,6 +91,21 @@ describe('command line', () => {
     expect(suggest('zzz', ['json', 'only'])).toBeUndefined();
   });
 
+  test('rejects time zones the runtime does not know, with a hint', async () => {
+    await expect(run([fixture, '--zones', 'UTC,Mars/Olympus'])).rejects.toThrow('unknown time zone: Mars/Olympus.');
+    await expect(run([fixture, '--zones', 'America/New_Yrok'])).rejects.toThrow('Did you mean America/New_York?');
+  });
+
+  test('rejects a zero or fractional timeout, call budget or seed', async () => {
+    await expect(run([fixture, '--timeout', '0'])).rejects.toThrow('--timeout must be a whole number of 1 or more');
+    await expect(run([fixture, '--max-calls', '0'])).rejects.toThrow('--max-calls must be a whole number of 1 or more');
+    await expect(run([fixture, '--seed', '1.5'])).rejects.toThrow('--seed must be a whole number of 0 or more');
+  });
+
+  test('--only that matches no exported function is an error, not a clean report', async () => {
+    await expect(run([fixture, '--only', 'truncat', '--no-save'])).rejects.toThrow('no exported function matches --only truncat. Did you mean truncate?');
+  });
+
   test('with no target it hunts the package in the current folder', async () => {
     const empty = await run([]);
     expect(empty.code).toBe(2);
