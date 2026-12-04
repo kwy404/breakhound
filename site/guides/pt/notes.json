@@ -1,0 +1,90 @@
+{
+  "timezone-bugs-javascript": {
+    "why-timezone-bugs-happen": [
+      "def",
+      "Instante vs horário de parede",
+      "Um <code>Date</code> é um único instante. Ano, mês e hora só existem depois que você escolhe um fuso."
+    ],
+    "utc-vs-local-getters": [
+      "ev",
+      "Evidência",
+      "Corrigido em <a href=\"https://github.com/github/relative-time-element/pull/384\">github/relative-time-element#384</a>: a checagem do ano usava UTC em vez do fuso de exibição."
+    ],
+    "dates-before-1970": [
+      "case",
+      "Caso 02",
+      "Dependência de fuso horário. O <a href=\"./#case-timezone-dependent\">caso registrado</a> pega <code>yearLabel(0)</code> respondendo 1969 em quatro fusos."
+    ],
+    "how-breakhound-catches-it": [
+      "cmd",
+      "Escolha os fusos",
+      "<code>--zones UTC,Asia/Tokyo</code> substitui os seis fusos padrão. O primeiro é a referência."
+    ]
+  },
+  "unicode-surrogate-pair-bugs": {
+    "what-is-a-surrogate-pair": [
+      "def",
+      "Code unit",
+      "Um espaço de 16 bits de uma string JavaScript. O <code>length</code> conta essas unidades, não caracteres."
+    ],
+    "real-bugs": [
+      "ev",
+      "Evidência",
+      "Corrigido em <a href=\"https://github.com/google/budoux/pull/1411\">google/budoux#1411</a> e <a href=\"https://github.com/microsoft/vscode-js-debug/pull/2423\">microsoft/vscode-js-debug#2423</a>."
+    ],
+    "how-to-fix-it": [
+      "ev",
+      "Grafemas",
+      "Para caracteres como o usuário os percebe, corte por grafema com <a href=\"https://kwy404.github.io/graphemely/\">graphemely</a> ou <code>Intl.Segmenter</code>."
+    ],
+    "how-breakhound-catches-it": [
+      "case",
+      "Caso 01",
+      "Emoji cortado. O <a href=\"./#case-lone-surrogate-output\">caso registrado</a> mostra a entrada exata e o teste gerado."
+    ]
+  },
+  "negative-zero-javascript-bugs": {
+    "two-zeros": [
+      "def",
+      "Zero com sinal",
+      "<code>Object.is(-0, 0)</code> é false, mas <code>-0 === 0</code> é true e <code>String(-0)</code> é \"0\"."
+    ],
+    "pdfjs": [
+      "ev",
+      "Evidência",
+      "Corrigido em <a href=\"https://github.com/mozilla/pdf.js/pull/22017\">mozilla/pdf.js#22017</a>: números negativos acima de -1 perdiam o sinal de menos."
+    ],
+    "breakhound": [
+      "case",
+      "Caso 07",
+      "Sinal de menos perdido. O <a href=\"./#case-negative-zero-sign\">caso registrado</a> e o teste gerado."
+    ]
+  },
+  "automated-testing-in-github-actions": {
+    "why": [
+      "def",
+      "Gate",
+      "Um passo de CI que faz o build falhar quando uma regra é violada, para que o bug nunca chegue à main."
+    ],
+    "correct-workflow": [
+      "cmd",
+      "Um passo",
+      "<code>npx breakhound . --fail-on high</code> depois de <code>npm ci --ignore-scripts</code>."
+    ],
+    "annotations": [
+      "case",
+      "Veja funcionando",
+      "O <a href=\"./#ci\">resumo de job simulado</a> na página inicial é saída real da fixture."
+    ],
+    "baseline": [
+      "cmd",
+      "Só regressões",
+      "<code>--baseline baseline.json --fail-on high</code> falha em achados novos, não nos antigos."
+    ],
+    "seeds": [
+      "def",
+      "Reproduzível",
+      "Uma seed fixa e um orçamento de chamadas fixo fazem o mesmo commit encontrar os mesmos bugs em qualquer runner."
+    ]
+  }
+}

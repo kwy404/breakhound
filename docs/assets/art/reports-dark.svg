@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180"><defs><filter id="sk-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></defs><g filter="url(#sk-rough)"><path d="M30 130H210V158H30Z" fill="#5f9e80" opacity="0.85" transform="translate(3 3)"/><path d="M30 130H210V158H30Z" fill="none" stroke="#ede7da" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M40 102H200V130H40Z" fill="#ec7d92" opacity="0.85" transform="translate(3 3)"/><path d="M40 102H200V130H40Z" fill="none" stroke="#ede7da" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 74H190V102H24Z" fill="#93b4d8" opacity="0.85" transform="translate(3 3)"/><path d="M24 74H190V102H24Z" fill="none" stroke="#ede7da" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 130V158M180 130V158M70 102V130M170 102V130M50 74V102M160 74V102" fill="none" stroke="#f0b85c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M84 144H150M90 116H146M76 88H136" fill="none" stroke="#1c1c23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(184 46) rotate(14)"><g class="sniff-lens">
+<path d="M12.4 12.4L34 34" fill="none" stroke="#8a5a3a" stroke-width="6.25" stroke-linecap="round" stroke-linejoin="round"/>
+<circle r="20" fill="#93b4d8" opacity=".3"/>
+<circle r="20" fill="none" stroke="#ede7da" stroke-width="4"/>
+<path d="M-12 -3A12.4 12.4 0 0 1 -2 -12" fill="none" stroke="#1c1c23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g></g></g></svg>

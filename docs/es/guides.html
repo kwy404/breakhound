@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es" data-root="../" data-lang="es">
+<head><script>/*cs-force*/(function(){var r=document.documentElement,q=matchMedia('(prefers-color-scheme: light)');function t(){var a=r.getAttribute('data-theme');if(a==='light'||a==='dark')return a;return q.matches?'light':'dark'}function p(){var c='only '+t(),m=document.querySelectorAll('meta[name=color-scheme]'),i;if(r.style.colorScheme!==c)r.style.colorScheme=c;if(!m.length&&document.head){var n=document.createElement('meta');n.name='color-scheme';document.head.appendChild(n);m=[n]}for(i=0;i<m.length;i++)if(m[i].content!==c)m[i].content=c}var z=document.createElement('style');z.textContent=':root[data-theme=light],:root.light{color-scheme:only light!important}:root[data-theme=dark],:root.dark{color-scheme:only dark!important}';(document.head||r).appendChild(z);p();new MutationObserver(p).observe(r,{attributes:true,attributeFilter:['data-theme','style']});if(q.addEventListener)q.addEventListener('change',p);document.addEventListener('DOMContentLoaded',p)})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>(function(){try{var t=localStorage.getItem('voodoo:theme');if(t&&t.charAt(0)==='"')t=JSON.parse(t);var r=document.documentElement;if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);r.style.colorScheme='only '+t}else{r.removeAttribute('data-theme')}}catch(e){}})();</script>
+<script src="../seasons.js"></script>
+<title>Guías de breakhound: bugs de JavaScript a juicio</title>
+<meta name="description" content="Cuatro guías sobre los bugs que busca breakhound y cómo ejecutarlo en CI, más los ocho oráculos que revisa.">
+<link rel="canonical" href="https://kwy404.github.io/breakhound/es/guides.html">
+<link rel="alternate" hreflang="en" href="https://kwy404.github.io/breakhound/guides.html">
+<link rel="alternate" hreflang="pt-BR" href="https://kwy404.github.io/breakhound/pt/guides.html">
+<link rel="alternate" hreflang="es" href="https://kwy404.github.io/breakhound/es/guides.html">
+<link rel="alternate" hreflang="ja" href="https://kwy404.github.io/breakhound/ja/guides.html">
+<link rel="alternate" hreflang="x-default" href="https://kwy404.github.io/breakhound/guides.html">
+<meta name="author" content="Alexandre Kohler">
+<meta name="theme-color" content="#e6e1d5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141419" media="(prefers-color-scheme: dark)">
+<script>(function(){var r=document.documentElement,m=document.querySelectorAll('meta[name="theme-color"]'),c=[],d,l,i;for(i=0;i<m.length;i++){c.push(m[i].content);var q=m[i].media||"";if(/dark/.test(q))d=m[i].content;else if(/light/.test(q))l=m[i].content}function s(){var t=r.getAttribute("data-theme");for(var j=0;j<m.length;j++)m[j].content=t==="dark"&&d?d:t==="light"&&l?l:c[j]}s();new MutationObserver(s).observe(r,{attributes:true,attributeFilter:["data-theme"]})})();</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="breakhound">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:title" content="Guías de breakhound: bugs de JavaScript a juicio">
+<meta property="og:description" content="Cuatro guías sobre los bugs que busca breakhound y cómo ejecutarlo en CI, más los ocho oráculos que revisa.">
+<meta property="og:url" content="https://kwy404.github.io/breakhound/es/guides.html">
+<meta property="og:image" content="https://kwy404.github.io/breakhound/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="breakhound: encuentra bugs en cualquier biblioteca JavaScript automáticamente">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Guías de breakhound: bugs de JavaScript a juicio">
+<meta name="twitter:description" content="Cuatro guías sobre los bugs que busca breakhound y cómo ejecutarlo en CI, más los ocho oráculos que revisa.">
+<meta name="twitter:image" content="https://kwy404.github.io/breakhound/og.png">
+<meta name="twitter:image:alt" content="breakhound: encuentra bugs en cualquier biblioteca JavaScript automáticamente">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&amp;family=Libre+Caslon+Display&amp;family=Nanum+Pen+Script&amp;family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.1/dist/monsoon.min.css">
+<link rel="stylesheet" href="../site.css">
+<script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.1/dist/voodoo.full.min.js" data-manual defer></script>
+<script type="application/json" id="bh-i18n">{"copied":"Copiado","runAnnounce":"Ejecutando breakhound sobre buggy-lib","doneAnnounce":"Ejecución terminada: {n} hallazgos, cada uno con una reproducción y una prueba de Vitest.","writing":"escribiendo informe","hunting":"cazando","notFound":"comando no encontrado: {cmd}","tryCmd":"Prueba: npx breakhound ./buggy-lib","helpCmds":"Comandos: npx breakhound ./buggy-lib, npx breakhound --help, npx breakhound --version, ls, clear","onlyFixture":"En esta página solo está grabada la biblioteca buggy-lib. En tu máquina,","sameHunt":"npx breakhound {target} ejecuta la misma cacería sobre ese paquete.","seasonMode":"Modo {name}","seasons":{"newyear":"Año Nuevo","carnival":"Carnaval","easter":"Pascua","valentine":"San Valentín","junina":"Festa Junina","halloween":"Halloween","christmas":"Navidad"},"seasonSniffAlt":"Sniff, la mascota de breakhound, vestido para {name}","closed":{"default":"Caso cerrado.","halloween":"Ni un fantasma en la salida.","christmas":"Nada de travesuras en la lista.","newyear":"Un comienzo limpio para el año nuevo.","carnival":"Sin máscaras, sin sorpresas.","easter":"Ningún huevo escondido por aquí.","valentine":"Una pareja perfecta.","junina":"Nada se incendió."},"demo":{"waitTitle":"Esperando JavaScript válido en {where}","whereOld":"la versión vieja","whereNew":"la versión nueva","waitNote":"La demo ejecuta JavaScript puro. Los tipos se aceptan en los parámetros y en el retorno, no dentro del cuerpo.","old":"vieja","new":"nueva","gives":"da","inputs":"{n} entradas","calls":"{n} llamadas","sniffing":"rastreando","waiting":"esperando","stopped":"detenido","ready":"listo","breaking":"rompe","clean":"limpio","bugsStamp":"bugs","differ":"{n} entradas dan una respuesta distinta","differOne":"1 entrada da una respuesta distinta","inCalls":"en {calls}.","same":"Mismas respuestas para las {n} entradas.","newBugs":"{n} bugs son nuevos en esta versión.","newBug":"1 bug es nuevo en esta versión.","breakingH":"Cambios incompatibles","throws":"Ahora lanza error","differs":"Respuesta nueva","accepts":"Ahora acepta","more":"y {n} entradas más con una respuesta distinta","bugsFound":"{n} bugs encontrados","bugFound":"1 bug encontrado","noBugs":"No se encontraron bugs en {calls}.","pasteOld":"Pega una versión más vieja a la izquierda para ver qué cambió.","bugsIn":"Bugs en {what}","theNew":"la versión nueva","alsoOld":"también en la vieja","newIn":"nuevo en esta versión","moreInputs":"{n} entradas más también","moreInput":"1 entrada más también","pasteNew":"Pega una función en la versión nueva","pasteNewNote":"Deja vacía la versión vieja para buscar bugs en una sola función, o completa ambas para ver qué cambió.","stopTitle":"Sniff se detuvo tras 4 segundos","stopBody":"Una llamada no terminó, así que la función podría ciclar para siempre","near":"cerca de","stopNote":"En tu máquina la CLI ejecuta cada llamada en un proceso hijo con timeout y reporta los cuelgues como hallazgos.","couldNotRun":"no se pudo ejecutar el código","callsWord":"llamadas","callWord":"llamada","titles":{"unexpected-crash":"Fallo con entrada válida","lone-surrogate-output":"Emoji partido","nan-leak":"Fuga de NaN","negative-zero-sign":"Signo menos perdido"},"why":{"unexpected-crash":"lanza {err} para un valor que sus parámetros aceptan","lone-surrogate-output":"devuelve la mitad de un par surrogate","nan-leak":"devuelve NaN para números finitos","negative-zero-sign":"imprime el mismo texto para {a} y {b}"}}}</script>
+<script type="module" src="../site.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "name": "guías de breakhound",
+      "url": "https://kwy404.github.io/breakhound/es/guides.html",
+      "description": "Cuatro guías sobre los bugs que busca breakhound y cómo ejecutarlo en CI, más los ocho oráculos que revisa.",
+      "inLanguage": "es",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "breakhound",
+        "url": "https://kwy404.github.io/breakhound/es/"
+      },
+      "mainEntity": {
+        "@type": "ItemList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "url": "https://kwy404.github.io/breakhound/es/timezone-bugs-javascript.html",
+            "name": "Bugs de zona horaria en fechas de JavaScript"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "url": "https://kwy404.github.io/breakhound/es/unicode-surrogate-pair-bugs.html",
+            "name": "Surrogate pairs y emoji partidos"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "url": "https://kwy404.github.io/breakhound/es/negative-zero-javascript-bugs.html",
+            "name": "Cero negativo y signos menos perdidos"
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "url": "https://kwy404.github.io/breakhound/es/automated-testing-in-github-actions.html",
+            "name": "Cómo ejecutar breakhound en GitHub Actions"
+          }
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "breakhound",
+          "item": "https://kwy404.github.io/breakhound/es/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guías",
+          "item": "https://kwy404.github.io/breakhound/es/guides.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="bh-body page-index">
+<svg class="bh-sprite" aria-hidden="true" focusable="false"><defs><filter id="sk-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></defs><symbol id="i-magnifier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M16 16l4 4"/></symbol><symbol id="i-paw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-3 0-6.5 3.2-6.5 6.2 0 2 1.4 3.3 3.3 3.3 1.3 0 2.1-.7 3.2-.7s1.9 .7 3.2 .7c1.9 0 3.3-1.3 3.3-3.3 0-3-3.5-6.2-6.5-6.2Z"/><path d="M4 10.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M8 6a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M14 6a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M18 10.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2"/><path d="M5 20l2.6-7.8A2 2 0 0 1 9.5 11H20.6a1 1 0 0 1 .95 1.32L19.1 18.6A2 2 0 0 1 17.2 20Z"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h11a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H9l-5-5V9Z"/><circle cx="8" cy="12" r="1"/><path d="M12 9.5h5"/><path d="M12 13h6"/><path d="M12 16.5h4"/></symbol><symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v6l3 4H6l3-4Z"/><path d="M12 13v8"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l3 3-3 3"/><path d="M12 15h6"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l12-8Z"/></symbol><symbol id="i-replay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.54 5.49A8.5 8.5 0 1 0 14.91 4.01"/><path d="M19.34 3.23L14.91 4.01L15.69 8.44"/></symbol><symbol id="i-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 7-10 7Z"/><path d="M19 5v14"/></symbol><symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M16 16l4 4"/><path d="M7.62 10.09A3.5 3.5 0 0 1 10.09 7.62"/></symbol><symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 4.5L12 2"/><path d="M19.5 12L22 12"/><path d="M12 19.5L12 22"/><path d="M4.5 12L2 12"/><path d="M17.66 6.34L18.72 5.28"/><path d="M17.66 17.66L18.72 18.72"/><path d="M6.34 17.66L5.28 18.72"/><path d="M6.34 6.34L5.28 5.28"/></symbol><symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.44 3.5A9 9 0 1 0 20.46 13.34A7 7 0 0 1 11.44 3.5Z"/><path d="M17 4.5Q17.3 6.7 19.5 7Q17.3 7.3 17 9.5Q16.7 7.3 14.5 7Q16.7 6.7 17 4.5Z"/></symbol><symbol id="i-system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/></symbol><symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol><symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-2-2-5-3-9-3v14c4 0 7 1 9 3 2-2 5-3 9-3V4c-4 0-7 1-9 3Z"/><path d="M12 7v14"/><path d="M6.25 9.5c.9 0 1.7 .1 2.5 .4"/><path d="M17.75 9.5c-.9 0-1.7 .1-2.5 .4"/><path d="M6.25 13.5c.9 0 1.7 .1 2.5 .4"/><path d="M17.75 13.5c-.9 0-1.7 .1-2.5 .4"/></symbol><symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v6l-4 2v-8Z"/></symbol><symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M11 13l9-9"/><path d="M14 4h6v6"/></symbol><symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></symbol><symbol id="i-gavel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.87 4.05l7.08 7.08-2.82 2.82-7.08-7.08Z"/><path d="M3.5 20.5l10.09-10.09"/></symbol><symbol id="i-quote" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11H5.5A1.5 1.5 0 0 1 4 9.5v-3A1.5 1.5 0 0 1 5.5 5h3A1.5 1.5 0 0 1 10 6.5V12c0 3.5-1.7 5.7-5 7"/><path d="M20 11h-4.5A1.5 1.5 0 0 1 14 9.5v-3A1.5 1.5 0 0 1 15.5 5h3A1.5 1.5 0 0 1 20 6.5V12c0 3.5-1.7 5.7-5 7"/></symbol><symbol id="i-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="3" height="14" rx="1.5"/><rect x="18.5" y="5" width="3" height="14" rx="1.5"/><path d="M5.5 6.5h13"/><path d="M5.5 17.5h13"/><path d="M9 10h6"/><path d="M9 13.5h4"/></symbol><symbol id="i-lone-surrogate-output" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.36 8.85L20 18"/><path d="M8.36 15.15L20 6"/></symbol><symbol id="i-timezone-dependent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></symbol><symbol id="i-unexpected-crash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.91 4.2L21.7 17.7A2.2 2.2 0 0 1 19.8 21L4.2 21A2.2 2.2 0 0 1 2.3 17.7L10.09 4.2A2.2 2.2 0 0 1 13.91 4.2Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-nan-leak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.5 4 6.5 7.6 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10.6 8.5 7 12 3Z"/></symbol><symbol id="i-roundtrip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.79 9.8A8.5 8.5 0 0 1 19.99 9.09"/><path d="M20.68 5.15L19.99 9.09L16.05 8.4"/><path d="M20.21 14.2A8.5 8.5 0 0 1 4.01 14.91"/><path d="M3.32 18.85L4.01 14.91L7.95 15.6"/></symbol><symbol id="i-not-idempotent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l9 5-9 5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></symbol><symbol id="i-negative-zero-sign" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="M7 8h10"/><path d="M7 19h10"/></symbol><symbol id="i-nondeterministic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M15 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M7 16a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M15 16a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/></symbol><symbol id="i-types" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M10 11.5L8 14l2 2.5"/><path d="M14 11.5l2 2.5-2 2.5"/></symbol><symbol id="i-inputs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-1"/></symbol><symbol id="i-isolation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6.5c0 4.8-3.3 8.6-8 10.5-4.7-1.9-8-5.7-8-10.5V5Z"/></symbol><symbol id="i-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8.5 14l2.5 2.5 5-5"/></symbol><symbol id="i-ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/></symbol><symbol id="i-github" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 21.5v-3c0-1.2 .3-2 .9-2.6A6.3 6.3 0 0 1 5 10a5.9 5.9 0 0 1 1.3-3.6V2.6l3.2 1.9a10.5 10.5 0 0 1 5 0l3.2-1.9v3.8A5.9 5.9 0 0 1 19 10a6.3 6.3 0 0 1-5.4 5.9c.6 .6 .9 1.4 .9 2.6v3"/><path d="M9.5 19.4c-2.7 .7-4.2-.3-5.2-1.6-.6-.8-1.2-1.2-2-1.3"/></symbol><symbol id="i-linkedin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M7 7h.01M7 10.5V17"/><path d="M11.5 10.5V17m0-3.75a2.75 2.75 0 0 1 5.5 0V17"/></symbol><symbol id="i-npm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7Z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/><path d="M7.5 4.5l9 5"/></symbol></svg>
+<a href="#main" class="bh-skip">Saltar al contenido</a>
+<header class="bh-top" v-data="{ open: false }" @keydown.escape="open = false">
+  <div class="bh-wrap bh-top-in">
+    <a href="./" class="bh-brand" aria-label="Inicio de breakhound"><img class="bh-only-light bh-brand-img" src="../assets/art/sniff-light.svg" width="44" height="40" alt="" decoding="async"><img class="bh-only-dark bh-brand-img" src="../assets/art/sniff-dark.svg" width="44" height="40" alt="" aria-hidden="true" decoding="async"><span class="bh-brand-text"><span class="bh-brand-name">breakhound</span><span class="bh-brand-tag">tribunal de casos límite</span></span></a>
+    <nav id="bh-nav" class="bh-nav" :class="{ 'is-open': open }" aria-label="Principal" @click="open = false"><a href="./#try" class="bh-navlink">Pruébalo</a><a href="./#terminal" class="bh-navlink">Transcripción</a><a href="./#cases" class="bh-navlink">Acusación</a><a href="./#ci" class="bh-navlink">CI</a><a href="guides.html" class="bh-navlink" aria-current="page">Guías</a></nav>
+    <div class="bh-top-right">
+      <button type="button" class="bh-searchbtn" data-search-open v-hotkey="mod+k" aria-haspopup="dialog" aria-label="Buscar en el sitio"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><span class="bh-search-label">Buscar</span><kbd class="bh-kbd">Ctrl K</kbd></button>
+      <div class="bh-lang" v-data="{ open: false }" @keydown.escape="open = false; $refs.lb.focus()" v-click-outside="open = false">
+  <button type="button" class="bh-iconbtn bh-lang-btn" v-ref="lb" :aria-expanded="open ? 'true' : 'false'" aria-expanded="false" aria-controls="bh-lang-list" aria-label="Elige el idioma del sitio" @click="open = !open"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-globe"/></svg><span class="bh-lang-cur">ES</span><svg class="ic bh-chev" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></button>
+  <ul id="bh-lang-list" class="bh-lang-list" v-show="open" style="display:none" aria-label="Idioma"><li><a href="../guides.html" hreflang="en" lang="en" data-lang-pick="en" class="bh-lang-item"><span class="bh-lang-code">EN</span><span class="bh-lang-name">English</span></a></li><li><a href="../pt/guides.html" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt" class="bh-lang-item"><span class="bh-lang-code">PT</span><span class="bh-lang-name">Português (Brasil)</span></a></li><li><a href="../es/guides.html" hreflang="es" lang="es" data-lang-pick="es" class="bh-lang-item" aria-current="true"><span class="bh-lang-code">ES</span><span class="bh-lang-name">Español</span><svg class="ic bh-lang-check" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></a></li><li><a href="../ja/guides.html" hreflang="ja" lang="ja" data-lang-pick="ja" class="bh-lang-item"><span class="bh-lang-code">JA</span><span class="bh-lang-name">日本語</span></a></li></ul>
+</div>
+      <a href="https://github.com/kwy404/breakhound" class="bh-iconbtn bh-hide-xs" aria-label="breakhound en GitHub"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>
+      <button type="button" class="bh-iconbtn bh-theme" v-theme-toggle aria-label="Cambiar entre tema claro y oscuro" title="Cambiar entre tema claro y oscuro"><svg class="ic bh-ti-light" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg><svg class="ic bh-ti-dark" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg></button>
+      <button type="button" class="bh-iconbtn bh-navbtn" aria-controls="bh-nav" :aria-expanded="open ? 'true' : 'false'" aria-expanded="false" @click="open = !open" aria-label="Menú"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="bh-ix-hero">
+  <div class="bh-wrap bh-ix-hero-in">
+    <div>
+      <nav class="bh-crumbs" aria-label="Ruta de navegación"><ol><li><a href="./">breakhound</a></li><li><span aria-current="page">Guías</span></li></ol></nav>
+      <p class="bh-kicker"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg>Biblioteca jurídica</p>
+      <h1>Todos los casos que Sniff ha investigado</h1>
+      <p class="bh-lead">Cuatro guías sobre los bugs que busca breakhound y cómo ejecutarlo en CI, más los ocho oráculos. Filtra por tema o busca una regla.</p>
+    </div>
+    <svg class="bh-spot bh-ix-art" viewBox="0 0 240 180" width="240" height="180" aria-hidden="true" focusable="false"><g filter="url(#sk-rough)"><path d="M30 130H210V158H30Z" fill="var(--sk-green,#2e5c4b)" opacity="0.85" transform="translate(3 3)"/><path d="M30 130H210V158H30Z" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M40 102H200V130H40Z" fill="var(--sk-crimson,#9b2f45)" opacity="0.85" transform="translate(3 3)"/><path d="M40 102H200V130H40Z" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 74H190V102H24Z" fill="var(--sk-blue,#6c8fb5)" opacity="0.85" transform="translate(3 3)"/><path d="M24 74H190V102H24Z" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 130V158M180 130V158M70 102V130M170 102V130M50 74V102M160 74V102" fill="none" stroke="var(--sk-ochre,#d49a3a)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M84 144H150M90 116H146M76 88H136" fill="none" stroke="var(--sk-paper,#efebe2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(184 46) rotate(14)"><g class="sniff-lens">
+<path d="M12.4 12.4L34 34" fill="none" stroke="var(--sk-wood,#7a4e32)" stroke-width="6.25" stroke-linecap="round" stroke-linejoin="round"/>
+<circle r="20" fill="var(--sk-blue,#6c8fb5)" opacity=".3"/>
+<circle r="20" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="4"/>
+<path d="M-12 -3A12.4 12.4 0 0 1 -2 -12" fill="none" stroke="var(--sk-paper,#efebe2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g></g></g></svg>
+  </div>
+</section>
+<div class="bh-ix" v-data="{ q: '', kind: 'all', topic: 'all' }">
+  <script type="application/json" id="ix-data">[{"kind":"guide","topic":"time","text":"bugs de zona horaria en fechas de javascript cómo mezclar getters utc y locales rompe el código de fechas en otras zonas horarias, y cómo breakhound lo detecta. g-01 fechas y horas"},{"kind":"guide","topic":"unicode","text":"surrogate pairs y emoji partidos por qué cortar un string de javascript puede partir un emoji por la mitad, cómo solucionarlo y cómo lo encuentra breakhound. g-02 unicode"},{"kind":"guide","topic":"numbers","text":"cero negativo y signos menos perdidos cómo -0 y math.trunc hacen perder el signo menos de valores entre -1 y 0, y cómo detectarlo. g-03 números"},{"kind":"guide","topic":"ci","text":"cómo ejecutar breakhound en github actions un workflow que hace fallar los pull requests ante bugs nuevos, con anotaciones, resumen del job y semillas reproducibles. g-04 ci"},{"kind":"oracle","topic":"unicode","text":"emoji partido el resultado de tipo cadena contiene la mitad de un par surrogate, y el emoji queda cortado en dos. id del oráculo lone-surrogate-output. cargo 01 unicode"},{"kind":"oracle","topic":"time","text":"dependencia de zona horaria la misma llamada responde distinto cuando solo cambia el tz del host. id del oráculo timezone-dependent. cargo 02 fechas y horas"},{"kind":"oracle","topic":"invariants","text":"fallo con entrada válida un valor que los tipos permiten hace que el motor lance un typeerror. id del oráculo unexpected-crash. cargo 03 invariantes"},{"kind":"oracle","topic":"numbers","text":"fuga de nan entran números finitos y sale nan donde se esperaba un número. id del oráculo nan-leak. cargo 04 números"},{"kind":"oracle","topic":"invariants","text":"ida y vuelta rota un par de decodificar y codificar no devuelve la entrada original. id del oráculo roundtrip. cargo 05 invariantes"},{"kind":"oracle","topic":"invariants","text":"no idempotente normalizar dos veces vuelve a cambiar el resultado. id del oráculo not-idempotent. cargo 06 invariantes"},{"kind":"oracle","topic":"numbers","text":"signo menos perdido los valores entre -1 y 0 se imprimen como si fueran positivos. id del oráculo negative-zero-sign. cargo 07 números"},{"kind":"oracle","topic":"invariants","text":"no determinismo misma llamada, misma entrada, un resultado distinto por estado oculto. id del oráculo nondeterministic. cargo 08 invariantes"}]</script>
+  <div class="bh-filterbar">
+    <div class="bh-wrap bh-filterbar-in">
+      <label class="bh-ix-search"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><input type="text" inputmode="search" v-model="q" placeholder="Buscar en las guías y oráculos" aria-label="Buscar en las guías y oráculos"></label>
+      <div class="bh-seg" role="group" aria-label="Tipo"><button type="button" class="bh-seg-btn" :aria-pressed="kind === 'all' ? 'true' : 'false'" aria-pressed="true" @click="kind = 'all'"><span>Todo</span></button><button type="button" class="bh-seg-btn" :aria-pressed="kind === 'guide' ? 'true' : 'false'" aria-pressed="false" @click="kind = 'guide'"><span>Guías</span></button><button type="button" class="bh-seg-btn" :aria-pressed="kind === 'oracle' ? 'true' : 'false'" aria-pressed="false" @click="kind = 'oracle'"><span>Oráculos</span></button></div>
+      <div class="bh-ix-topics" role="group" aria-label="Tema"><button type="button" class="bh-chipbtn" :aria-pressed="topic === 'all' ? 'true' : 'false'" aria-pressed="true" @click="topic = 'all'">Todos los temas</button><button type="button" class="bh-chipbtn" :aria-pressed="topic === 'unicode' ? 'true' : 'false'" aria-pressed="false" @click="topic = 'unicode'">Unicode</button><button type="button" class="bh-chipbtn" :aria-pressed="topic === 'time' ? 'true' : 'false'" aria-pressed="false" @click="topic = 'time'">Fechas y horas</button><button type="button" class="bh-chipbtn" :aria-pressed="topic === 'numbers' ? 'true' : 'false'" aria-pressed="false" @click="topic = 'numbers'">Números</button><button type="button" class="bh-chipbtn" :aria-pressed="topic === 'invariants' ? 'true' : 'false'" aria-pressed="false" @click="topic = 'invariants'">Invariantes</button><button type="button" class="bh-chipbtn" :aria-pressed="topic === 'ci' ? 'true' : 'false'" aria-pressed="false" @click="topic = 'ci'">CI</button></div>
+      <p class="bh-ix-count" aria-live="polite"><strong v-text="cardCount(q, kind, topic)">12</strong> de 12 entradas</p>
+    </div>
+  </div>
+  <div class="bh-wrap">
+    <div class="bh-icards">
+<a href="timezone-bugs-javascript.html" class="bh-icard bh-icard-guide" v-show="cardMatch(0, q, kind, topic)">
+  <span class="bh-icard-tab"><span><span class="bh-nw">G-01</span></span><span class="bh-icard-kind">Guía</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-timezone-dependent"/></svg></span><strong>Bugs de zona horaria en fechas de JavaScript</strong></span><span class="bh-icard-sum">Cómo mezclar getters UTC y locales rompe el código de fechas en otras zonas horarias, y cómo breakhound lo detecta.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Fechas y horas</span><span>4 min de lectura</span></span>
+</a>
+<a href="unicode-surrogate-pair-bugs.html" class="bh-icard bh-icard-guide" v-show="cardMatch(1, q, kind, topic)">
+  <span class="bh-icard-tab"><span><span class="bh-nw">G-02</span></span><span class="bh-icard-kind">Guía</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lone-surrogate-output"/></svg></span><strong>Surrogate pairs y emoji partidos</strong></span><span class="bh-icard-sum">Por qué cortar un string de JavaScript puede partir un emoji por la mitad, cómo solucionarlo y cómo lo encuentra breakhound.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Unicode</span><span>3 min de lectura</span></span>
+</a>
+<a href="negative-zero-javascript-bugs.html" class="bh-icard bh-icard-guide" v-show="cardMatch(2, q, kind, topic)">
+  <span class="bh-icard-tab"><span><span class="bh-nw">G-03</span></span><span class="bh-icard-kind">Guía</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-negative-zero-sign"/></svg></span><strong>Cero negativo y signos menos perdidos</strong></span><span class="bh-icard-sum">Cómo -0 y Math.trunc hacen perder el signo menos de valores entre -1 y 0, y cómo detectarlo.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Números</span><span>3 min de lectura</span></span>
+</a>
+<a href="automated-testing-in-github-actions.html" class="bh-icard bh-icard-guide" v-show="cardMatch(3, q, kind, topic)">
+  <span class="bh-icard-tab"><span><span class="bh-nw">G-04</span></span><span class="bh-icard-kind">Guía</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ci"/></svg></span><strong>Cómo ejecutar breakhound en GitHub Actions</strong></span><span class="bh-icard-sum">Un workflow que hace fallar los pull requests ante bugs nuevos, con anotaciones, resumen del job y semillas reproducibles.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">CI</span><span>3 min de lectura</span></span>
+</a>
+<a href="./#case-lone-surrogate-output" class="bh-icard bh-icard-oracle" v-show="cardMatch(4, q, kind, topic)">
+  <span class="bh-icard-tab"><span>Cargo 01</span><span class="bh-icard-kind">Oráculo</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lone-surrogate-output"/></svg></span><strong>Emoji partido</strong></span><span class="bh-icard-sum">El resultado de tipo cadena contiene la mitad de un par surrogate, y el emoji queda cortado en dos. ID del oráculo <span class="bh-nw">lone-surrogate-output</span>.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Unicode</span><span>Registrado en truncate</span></span>
+</a>
+<a href="./#case-timezone-dependent" class="bh-icard bh-icard-oracle" v-show="cardMatch(5, q, kind, topic)">
+  <span class="bh-icard-tab"><span>Cargo 02</span><span class="bh-icard-kind">Oráculo</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-timezone-dependent"/></svg></span><strong>Dependencia de zona horaria</strong></span><span class="bh-icard-sum">La misma llamada responde distinto cuando solo cambia el TZ del host. ID del oráculo <span class="bh-nw">timezone-dependent</span>.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Fechas y horas</span><span>Registrado en yearLabel</span></span>
+</a>
+<a href="./#case-unexpected-crash" class="bh-icard bh-icard-oracle" v-show="cardMatch(6, q, kind, topic)">
+  <span class="bh-icard-tab"><span>Cargo 03</span><span class="bh-icard-kind">Oráculo</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-unexpected-crash"/></svg></span><strong>Fallo con entrada válida</strong></span><span class="bh-icard-sum">Un valor que los tipos permiten hace que el motor lance un TypeError. ID del oráculo <span class="bh-nw">unexpected-crash</span>.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Invariantes</span><span>Registrado en initials</span></span>
+</a>
+<a href="./#case-nan-leak" class="bh-icard bh-icard-oracle" v-show="cardMatch(7, q, kind, topic)">
+  <span class="bh-icard-tab"><span>Cargo 04</span><span class="bh-icard-kind">Oráculo</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nan-leak"/></svg></span><strong>Fuga de NaN</strong></span><span class="bh-icard-sum">Entran números finitos y sale NaN donde se esperaba un número. ID del oráculo <span class="bh-nw">nan-leak</span>.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Números</span><span>Registrado en average</span></span>
+</a>
+<a href="./#case-roundtrip" class="bh-icard bh-icard-oracle" v-show="cardMatch(8, q, kind, topic)">
+  <span class="bh-icard-tab"><span>Cargo 05</span><span class="bh-icard-kind">Oráculo</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-roundtrip"/></svg></span><strong>Ida y vuelta rota</strong></span><span class="bh-icard-sum">Un par de decodificar y codificar no devuelve la entrada original. ID del oráculo roundtrip.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Invariantes</span><span>Registrado en encodeBase</span></span>
+</a>
+<a href="./#case-not-idempotent" class="bh-icard bh-icard-oracle" v-show="cardMatch(9, q, kind, topic)">
+  <span class="bh-icard-tab"><span>Cargo 06</span><span class="bh-icard-kind">Oráculo</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-not-idempotent"/></svg></span><strong>No idempotente</strong></span><span class="bh-icard-sum">Normalizar dos veces vuelve a cambiar el resultado. ID del oráculo <span class="bh-nw">not-idempotent</span>.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Invariantes</span><span>Registrado en slugify</span></span>
+</a>
+<a href="./#case-negative-zero-sign" class="bh-icard bh-icard-oracle" v-show="cardMatch(10, q, kind, topic)">
+  <span class="bh-icard-tab"><span>Cargo 07</span><span class="bh-icard-kind">Oráculo</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-negative-zero-sign"/></svg></span><strong>Signo menos perdido</strong></span><span class="bh-icard-sum">Los valores entre -1 y 0 se imprimen como si fueran positivos. ID del oráculo <span class="bh-nw">negative-zero-sign</span>.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Números</span><span>Registrado en formatFixed</span></span>
+</a>
+<a href="./#case-nondeterministic" class="bh-icard bh-icard-oracle" v-show="cardMatch(11, q, kind, topic)">
+  <span class="bh-icard-tab"><span>Cargo 08</span><span class="bh-icard-kind">Oráculo</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nondeterministic"/></svg></span><strong>No determinismo</strong></span><span class="bh-icard-sum">Misma llamada, misma entrada, un resultado distinto por estado oculto. ID del oráculo nondeterministic.</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">Invariantes</span><span>Registrado en label</span></span>
+</a>
+    </div>
+    <div class="bh-ix-empty" v-show="!cardCount(q, kind, topic)" style="display: none"><svg class="bh-spot" viewBox="0 0 300 250" width="300" height="250" aria-hidden="true" focusable="false"><g filter="url(#sk-rough)"><path d="M60 110H240V220H60Z" fill="var(--sk-wood,#7a4e32)" opacity="0.8" transform="translate(3 3)"/><path d="M60 110H240V220H60Z" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<svg x="66" y="116" width="168" height="98" viewBox="66 116 168 98" overflow="hidden"><g opacity="0.16"><path d="M-32 214L66 116M-21 214L77 116M-10 214L88 116M1 214L99 116M12 214L110 116M23 214L121 116M34 214L132 116M45 214L143 116M56 214L154 116M67 214L165 116M78 214L176 116M89 214L187 116M100 214L198 116M111 214L209 116M122 214L220 116M133 214L231 116M144 214L242 116M155 214L253 116M166 214L264 116M177 214L275 116M188 214L286 116M199 214L297 116M210 214L308 116M221 214L319 116M232 214L330 116" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+<path d="M48 96H252V112H48Z" fill="var(--sk-wood,#7a4e32)" opacity="0.85" transform="translate(3 3)"/><path d="M48 96H252V112H48Z" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M100 112V220M150 112V220M200 112V220" fill="none" stroke="var(--sk-soft,#57544f)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M120 96V60C120 40 180 40 180 60V96" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(220 64) rotate(18)"><g class="sniff-lens">
+<path d="M11.16 11.16L30.599999999999998 30.599999999999998" fill="none" stroke="var(--sk-wood,#7a4e32)" stroke-width="5.625" stroke-linecap="round" stroke-linejoin="round"/>
+<circle r="18" fill="var(--sk-blue,#6c8fb5)" opacity=".3"/>
+<circle r="18" fill="none" stroke="var(--sk-ink,#24232a)" stroke-width="3.6"/>
+<path d="M-10.799999999999999 -2.6999999999999997A11.16 11.16 0 0 1 -1.8 -10.799999999999999" fill="none" stroke="var(--sk-paper,#efebe2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g></g>
+<g fill="var(--sk-soft,#57544f)" opacity=".7"><g transform="translate(30 238)"><ellipse cx="0" cy="0" rx="5" ry="4"/><circle cx="-5" cy="-6" r="2"/><circle cx="0" cy="-8" r="2"/><circle cx="5" cy="-6" r="2"/></g><g transform="translate(60 230)"><ellipse cx="0" cy="0" rx="5" ry="4"/><circle cx="-5" cy="-6" r="2"/><circle cx="0" cy="-8" r="2"/><circle cx="5" cy="-6" r="2"/></g><g transform="translate(90 238)"><ellipse cx="0" cy="0" rx="5" ry="4"/><circle cx="-5" cy="-6" r="2"/><circle cx="0" cy="-8" r="2"/><circle cx="5" cy="-6" r="2"/></g><g transform="translate(120 230)"><ellipse cx="0" cy="0" rx="5" ry="4"/><circle cx="-5" cy="-6" r="2"/><circle cx="0" cy="-8" r="2"/><circle cx="5" cy="-6" r="2"/></g></g></g></svg><p><strong>Nada en el expediente.</strong> Sniff sigue rastreando. Prueba con otra palabra o quita los filtros.</p><button type="button" class="bh-btn bh-btn-line" @click="q = ''; kind = 'all'; topic = 'all'">Quitar filtros</button></div>
+  </div>
+</div>
+</main>
+<footer class="bh-foot">
+  <div class="bh-wrap">
+    <div class="bh-foot-grid">
+      <div class="bh-foot-about">
+        <a href="./" class="bh-brand"><img class="bh-only-light bh-brand-img" src="../assets/art/sniff-light.svg" width="52" height="48" alt="" loading="lazy" decoding="async"><img class="bh-only-dark bh-brand-img" src="../assets/art/sniff-dark.svg" width="52" height="48" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="bh-brand-name">breakhound</span></a>
+        <p>Apúntalo a cualquier paquete de JavaScript. Sniff lee los tipos, interroga cada función con casos límite y presenta un informe con una reproducción y una prueba de Vitest para cada bug.</p>
+        <p class="bh-foot-links"><a href="https://github.com/kwy404/breakhound"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-github"/></svg>GitHub</a><a href="https://www.npmjs.com/package/breakhound"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-npm"/></svg>npm</a><a href="https://github.com/kwy404/breakhound/blob/main/CHANGELOG.md"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"/></svg>Changelog</a></p>
+      </div>
+      <nav aria-labelledby="f-proc"><h2 id="f-proc" class="bh-foot-title">Actuaciones</h2><ul><li><a href="./#try">Pega y mira</a></li><li><a href="./#terminal">Transcripción del tribunal</a></li><li><a href="./#cases">Los ocho cargos</a></li><li><a href="./#board">Muro de precedentes</a></li><li><a href="./#ci">Resumen del job en CI</a></li><li><a href="guides.html">Todas las guías</a></li><li><a href="./#faq">Preguntas frecuentes</a></li></ul></nav>
+      <nav aria-labelledby="f-guides"><h2 id="f-guides" class="bh-foot-title">Guías</h2><ul><li><a href="timezone-bugs-javascript.html">Bugs de zona horaria</a></li><li><a href="unicode-surrogate-pair-bugs.html">Surrogate pairs</a></li><li><a href="negative-zero-javascript-bugs.html">Cero negativo</a></li><li><a href="automated-testing-in-github-actions.html">GitHub Actions</a></li></ul></nav>
+      <nav aria-labelledby="f-more"><h2 id="f-more" class="bh-foot-title">Más de kwy404</h2><ul class="bh-foot-more"><li><a href="https://kwy404.github.io/monsoon/">Monsoon</a><small>CSS utility first sin paso de build</small></li><li><a href="https://kwy404.github.io/Voodoo.js/">Voodoo.js</a><small>Atributos reactivos para HTML puro</small></li><li><a href="https://kwy404.github.io/glyphfox/">glyphfox</a><small>Iconos con animación y estados inteligentes</small></li><li><a href="https://kwy404.github.io/vueleap/">vueleap</a><small>Migración de Vue 2 a Vue 3</small></li><li><a href="https://kwy404.github.io/graphemely/">graphemely</a><small>Utilidades de cadenas que entienden grafemas</small></li><li><a href="https://kwy404.github.io/numberparrot/">numberparrot</a><small>Interpreta números localizados</small></li><li><a href="https://kwy404.github.io/edgegoat/">edgegoat</a><small>Entradas de casos límite para pruebas en JavaScript</small></li><li><a href="https://kwy404.github.io/cookieowl/">cookieowl</a><small>Consentimiento de cookies para LGPD y GDPR</small></li><li><a href="https://kwy404.github.io/installkite/">installkite</a><small>Haz que cualquier sitio web sea instalable y funcione sin conexión</small></li><li><a href="https://kwy404.github.io/a11ymedic/">a11ymedic</a><small>Verificador de accesibilidad con la corrección exacta</small></li><li><a href="https://kwy404.github.io/kastor/">kastor</a><small>El ORM de TypeScript para casi todas las bases de datos</small></li></ul></nav>
+    </div>
+    <div class="bh-foot-bottom">
+      <p>Creado por <a href="https://github.com/kwy404" rel="me noopener">Alexandre Kohler</a><a href="https://github.com/kwy404" class="bh-foot-ic" rel="me noopener" aria-label="Alexandre Kohler en GitHub"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a><a href="https://www.linkedin.com/in/alexandre-silva-173687256/" class="bh-foot-ic" rel="me noopener" aria-label="Alexandre Kohler en LinkedIn"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-linkedin"/></svg></a></p>
+      <p>Hecho con <a href="https://github.com/kwy404/monsoon">Monsoon</a>, <a href="https://github.com/kwy404/Voodoo.js">Voodoo.js</a> y <a href="https://github.com/kwy404/glyphfox">glyphfox</a>. Licencia MIT.</p>
+    </div>
+  </div>
+</footer>
+<dialog id="search" class="bh-dialog" aria-label="Buscar en el sitio">
+  <div class="bh-palette" v-data="{ q: '', sel: 0 }" @keydown.down.prevent="sel = Math.min(sel + 1, hits(q, S.ready).length - 1)" @keydown.up.prevent="sel = Math.max(sel - 1, 0)" @keydown.enter.prevent="go(q, sel)">
+    <label class="bh-palette-search"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-search"/></svg><input id="search-input" class="bh-palette-input" v-model="q" @input="sel = 0" placeholder="Buscar cargos, guías y oráculos" autocomplete="off" spellcheck="false" aria-label="Buscar" aria-controls="search-results" role="combobox" aria-expanded="true" aria-autocomplete="list"></label>
+    <div id="search-results" class="bh-palette-list" role="listbox" aria-label="Resultados">
+      <p class="bh-palette-heading" v-if="!q">Sugerencias</p>
+      <a v-for="(r, i) in hits(q, S.ready)" :key="r.url" :href="r.url" class="bh-palette-item" role="option" :aria-selected="i === sel ? 'true' : 'false'" @mouseenter="sel = i"><span class="bh-hit-kind" v-text="r.kindLabel"></span><span class="bh-hit-text"><span class="bh-hit-title" v-text="r.title"></span><span class="bh-hit-sub" v-text="r.sub"></span></span></a>
+      <p class="bh-palette-empty" v-if="q && !hits(q, S.ready).length">Nada en el expediente. Sniff sigue rastreando.</p>
+    </div>
+    <div class="bh-palette-foot"><span><kbd class="bh-kbd">Enter</kbd> abrir</span><span><kbd class="bh-kbd">Esc</kbd> cerrar</span></div>
+  </div>
+  <form method="dialog" class="bh-dialog-backdrop"><button aria-label="Cerrar la búsqueda">Cerrar</button></form>
+</dialog>
+</body>
+</html>

@@ -12,6 +12,12 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Strings of the page language (site/i18n/<lang>.json, key js) and the
+// relative path to the site root, set on <html> by the build.
+const J = JSON.parse(document.getElementById('bh-i18n')?.textContent || '{}');
+const ROOT = document.documentElement.dataset.root || '';
+const fmt = (s, v = {}) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m));
+
 const S = V.reactive({ ready: 0 });
 const T = V.reactive({ cmd: '', state: 'idle', phase: '', announce: '' });
 
@@ -70,7 +76,7 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- Evidence board ----------
 
-const boardEl = $('.board[data-rel]');
+const boardEl = $('.bh-board[data-rel]');
 const rel = boardEl ? JSON.parse(boardEl.dataset.rel) : {};
 
 // ---------- Case index ----------
@@ -113,7 +119,7 @@ let hpos = 0;
 const welcome = out ? out.innerHTML : '';
 
 function loadRun() {
-  if (!run) run = fetch('assets/run.json').then((r) => r.json());
+  if (!run) run = fetch(`${ROOT}assets/run.json`).then((r) => r.json());
   return run;
 }
 function atBottom() {
@@ -130,7 +136,7 @@ function print(html, cls = '') {
 }
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function echo(cmd) {
-  print(`<span class="f-g">~/cases</span> <span class="a-d">$</span> ${escapeHtml(cmd)}`, 'cmd');
+  print(`<span class="f-g">~/transcript</span> <span class="a-d">$</span> ${escapeHtml(cmd)}`, 'cmd');
 }
 /** Which recorded width fits: the 80 column run, or the 46 column one on phones. */
 function fitsWide() {
@@ -145,7 +151,7 @@ function fitsWide() {
 
 async function hunt() {
   T.state = 'running';
-  T.announce = 'Running breakhound on buggy-lib';
+  T.announce = J.runAnnounce;
   skip = reduced;
   const data = await loadRun();
   // The live progress line, replayed at its recorded pace.
@@ -155,19 +161,19 @@ async function hunt() {
     if (!skip) await sleep(Math.min(240, t - prev));
     prev = t;
     bar.innerHTML = html;
-    T.phase = (/(resolving|reading types|hunting|shrinking|confirming|[a-z ]+?) \[/.exec(bar.textContent) || [])[1] || 'hunting';
+    T.phase = (/(resolving|reading types|hunting|shrinking|confirming|[a-z ]+?) \[/.exec(bar.textContent) || [])[1] || J.hunting;
   }
   bar.remove();
   // The report, streamed line by line.
   const lines = fitsWide() ? data.wide : data.narrow;
-  T.phase = 'writing report';
+  T.phase = J.writing;
   for (let i = 0; i < lines.length; i++) {
     print(lines[i]);
     if (!skip && i % 2 === 1) await sleep(lines[i].includes('╭') ? 70 : 12);
   }
   T.state = 'done';
   T.phase = '';
-  T.announce = `Run finished: ${data.findings} findings, each with a reproduction and a Vitest test.`;
+  T.announce = fmt(J.doneAnnounce, { n: data.findings });
 }
 
 async function exec(raw) {
@@ -192,12 +198,12 @@ async function exec(raw) {
     return;
   }
   if (cmd === 'help') {
-    print('<span class="a-d">Commands: npx breakhound ./buggy-lib, npx breakhound --help, npx breakhound --version, ls, clear</span>');
+    print(`<span class="a-d">${escapeHtml(J.helpCmds)}</span>`);
     return;
   }
   if (tool[0] !== 'breakhound') {
-    print(`<span class="f-r">command not found: ${escapeHtml(words[0])}</span>`);
-    print('<span class="a-d">Try: npx breakhound ./buggy-lib</span>');
+    print(`<span class="f-r">${escapeHtml(fmt(J.notFound, { cmd: words[0] }))}</span>`);
+    print(`<span class="a-d">${escapeHtml(J.tryCmd)}</span>`);
     return;
   }
   const args = tool.slice(1);
@@ -212,8 +218,8 @@ async function exec(raw) {
   }
   const target = args.find((a) => !a.startsWith('-')) || '';
   if (!/^(\.\/)?(test\/fixtures\/)?buggy-lib\/?$/.test(target)) {
-    print(`<span class="a-d">Only the buggy-lib fixture is recorded on this page. On your machine,</span>`);
-    print(`<span class="a-d">npx breakhound ${escapeHtml(target || './my-lib')} runs the same hunt on that package.</span>`);
+    print(`<span class="a-d">${escapeHtml(J.onlyFixture)}</span>`);
+    print(`<span class="a-d">${escapeHtml(fmt(J.sameHunt, { target: target || './my-lib' }))}</span>`);
     return;
   }
   await hunt();
@@ -287,14 +293,14 @@ if (!reduced && 'IntersectionObserver' in window) {
     },
     { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
   );
-  for (const el of $$('.reveal')) seen.observe(el);
+  for (const el of $$('.bh-reveal')) seen.observe(el);
 }
 function countUp(el) {
   const to = Number(el.dataset.count);
   const start = performance.now();
   const step = (now) => {
     const t = Math.min(1, (now - start) / 900);
-    el.textContent = Math.round(to * (1 - (1 - t) ** 3)).toLocaleString('en-US');
+    el.textContent = Math.round(to * (1 - (1 - t) ** 3)).toLocaleString(document.documentElement.lang || 'en');
     if (t < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -314,8 +320,11 @@ const SEASON_ICONS = {
   newyear: ['firework', 'star', 'clock'], carnival: ['mask', 'confetti', 'streamer'], easter: ['egg', 'bunny', 'basket'], valentine: ['heart', 'balloon', 'letter'],
   junina: ['bonfire', 'flags', 'hat'], halloween: ['pumpkin', 'bat', 'witch-hat'], christmas: ['snowflake', 'gift', 'tree'],
 };
+function seasonName() {
+  return (J.seasons && J.seasons[season.id]) || season.name;
+}
 function seasonImg(file, cls, alt = '') {
-  return `<img class="${cls} season-light" src="assets/seasons/${file}-light.svg" alt="${alt}" decoding="async"><img class="${cls} season-dark" src="assets/seasons/${file}-dark.svg" alt="" aria-hidden="true" decoding="async">`;
+  return `<img class="${cls} season-light" src="${ROOT}assets/seasons/${file}-light.svg" alt="${alt}" decoding="async"><img class="${cls} season-dark" src="${ROOT}assets/seasons/${file}-dark.svg" alt="" aria-hidden="true" decoding="async">`;
 }
 let particles = null;
 function dress(on) {
@@ -326,9 +335,9 @@ function dress(on) {
       slot.innerHTML = slot.dataset.plain;
       continue;
     }
-    if (kind === 'sniff') slot.innerHTML = seasonImg(`${season.id}/sniff`, 'season-sniff', `Sniff, the breakhound mascot, dressed for ${season.name}`);
+    if (kind === 'sniff') slot.innerHTML = seasonImg(`${season.id}/sniff`, 'season-sniff', fmt(J.seasonSniffAlt, { name: seasonName() }));
     if (kind === 'accent') slot.innerHTML = seasonImg(`${season.id}/accent`, 'season-accent-img');
-    if (kind === 'icons') slot.innerHTML = SEASON_ICONS[season.id].map((n) => `<img src="assets/seasons/${season.id}/icon-${n}-dark.svg" alt="" width="20" height="20">`).join('');
+    if (kind === 'icons') slot.innerHTML = SEASON_ICONS[season.id].map((n) => `<img src="${ROOT}assets/seasons/${season.id}/icon-${n}-dark.svg" alt="" width="20" height="20">`).join('');
   }
   if (on && !reduced) particles = particles || startParticles(season.id);
   if (particles) particles.toggle(on && !reduced);
@@ -337,9 +346,10 @@ function chip() {
   const el = document.createElement('div');
   el.className = 'season-chip';
   el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', `${season.name} mode`);
-  const icon = `assets/seasons/${season.id}/icon-${ICONS_BY_SEASON[season.id]}`;
-  el.innerHTML = `<span class="season-chip-ic" aria-hidden="true"><img class="season-light" src="${icon}-light.svg" alt="" width="18" height="18"><img class="season-dark" src="${icon}-dark.svg" alt="" width="18" height="18"></span><span class="season-chip-label">${season.name} mode</span><button type="button" class="season-switch" role="switch" aria-checked="${season.on}" aria-label="${season.name} mode"><span></span></button>`;
+  const mode = fmt(J.seasonMode, { name: seasonName() });
+  el.setAttribute('aria-label', mode);
+  const icon = `${ROOT}assets/seasons/${season.id}/icon-${ICONS_BY_SEASON[season.id]}`;
+  el.innerHTML = `<span class="season-chip-ic" aria-hidden="true"><img class="season-light" src="${icon}-light.svg" alt="" width="18" height="18"><img class="season-dark" src="${icon}-dark.svg" alt="" width="18" height="18"></span><span class="season-chip-label">${mode}</span><button type="button" class="season-switch" role="switch" aria-checked="${season.on}" aria-label="${mode}"><span></span></button>`;
   const btn = el.querySelector('button');
   btn.addEventListener('click', () => {
     seasons.set(!season.on);
@@ -353,7 +363,7 @@ function chip() {
 
 /** One canvas in the hero, a few dozen particles, paused when hidden or off screen. */
 function startParticles(id) {
-  const host = $('.hero-band') || $('.nf');
+  const host = $('.bh-hero') || $('.bh-nf');
   if (!host) return null;
   const canvas = document.createElement('canvas');
   canvas.className = 'season-fx';
@@ -492,6 +502,64 @@ function startParticles(id) {
 if (season && season.id) {
   chip();
   dress(season.on);
+}
+
+// ---------- Copy feedback, language choice, the hero sketch ----------
+
+document.addEventListener('click', (e) => {
+  const copy = e.target.closest('.bh-copy');
+  if (copy) {
+    const label = copy.querySelector('span');
+    if (label && !copy.dataset.label) copy.dataset.label = label.textContent;
+    if (label) label.textContent = J.copied;
+    copy.classList.add('is-done');
+    clearTimeout(copy.bhTimer);
+    copy.bhTimer = setTimeout(() => {
+      if (label) label.textContent = copy.dataset.label;
+      copy.classList.remove('is-done');
+    }, 1600);
+  }
+  const pick = e.target.closest('[data-lang-pick]');
+  if (pick) {
+    try {
+      localStorage.setItem('breakhound:lang', pick.dataset.langPick);
+    } catch {
+      // private mode: the choice is not remembered
+    }
+  }
+});
+
+// Sniff follows the pointer with his eyes and his magnifier.
+const art = $('.bh-hero-art');
+if (art && !reduced) {
+  const lens = $('.sniff-lens-wrap', art);
+  const eyes = $('.sniff-eyes', art);
+  let raf = 0;
+  art.addEventListener('pointermove', (e) => {
+    const r = art.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      if (lens) lens.style.transform = `translate(${26 + x * 60}px, ${-4 + y * 50}px)`;
+      if (eyes) eyes.style.transform = `translate(${x * 6}px, ${y * 4}px)`;
+    });
+  });
+  art.addEventListener('pointerleave', () => {
+    if (lens) lens.style.transform = '';
+    if (eyes) eyes.style.transform = '';
+  });
+}
+
+// Reading progress on guide pages.
+const bar = $('.bh-progress');
+if (bar) {
+  const onScroll = () => {
+    const h = document.documentElement;
+    bar.style.transform = `scaleX(${Math.min(1, h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight))})`;
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 }
 
 setTimeout(loadSearch, 2500);

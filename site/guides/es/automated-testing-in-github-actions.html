@@ -1,0 +1,223 @@
+<!--meta
+{
+  "slug": "automated-testing-in-github-actions",
+  "title": "breakhound en GitHub Actions | breakhound",
+  "description": "Un workflow que hace fallar los pull requests ante bugs nuevos, con anotaciones, resumen del job y semillas reproducibles.",
+  "h1": "Cómo ejecutar breakhound en GitHub Actions",
+  "crumb": "GitHub Actions",
+  "lead": "Un check de pull request que encuentra crashes, bugs de zona horaria y manejo roto de Unicode en tu librería JavaScript cabe en unas diez líneas de YAML. Aquí está el workflow, lo que reporta y cómo mantener las ejecuciones reproducibles.",
+  "readTime": "3 min de lectura",
+  "related": [
+    "timezone-bugs-javascript",
+    "unicode-surrogate-pair-bugs",
+    "negative-zero-javascript-bugs"
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo hago que el job de GitHub Actions falle cuando hay hallazgos?",
+      "a": "<p>Pasa <code>--fail-on high</code> (o <code>medium</code>, <code>low</code>, <code>info</code>). El comando termina con código 1 cuando existe un hallazgo de esa severidad o mayor.</p>"
+    },
+    {
+      "q": "¿De dónde sale el resumen del job?",
+      "a": "<p>En GitHub Actions breakhound agrega automáticamente un reporte en markdown a <code>GITHUB_STEP_SUMMARY</code> y emite anotaciones. No tienes que activarlo.</p>"
+    },
+    {
+      "q": "¿Por qué usar npm ci --ignore-scripts?",
+      "a": "<p><code>npm ci</code> instala exactamente lo que dice el lockfile, y <code>--ignore-scripts</code> omite los scripts de ciclo de vida de las dependencias. breakhound también instala los paquetes npm con <code>--ignore-scripts</code>.</p>"
+    },
+    {
+      "q": "¿El mismo commit da los mismos hallazgos en cada ejecución?",
+      "a": "<p>Para eso sirve la semilla. La semilla por defecto es 42; pasa <code>--seed</code> para elegir otra y anótala, así un fallo se puede reproducir en local.</p>"
+    },
+    {
+      "q": "¿Necesito escribir propiedades o fuzz targets antes?",
+      "a": "<p>No. breakhound lee los tipos de cada función exportada, genera las entradas por su cuenta y comprueba reglas integradas sobre los resultados, así que la primera ejecución no requiere configuración.</p>"
+    }
+  ],
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "Cómo ejecutar breakhound en GitHub Actions",
+        "description": "Un workflow que hace fallar los pull requests ante bugs nuevos, con anotaciones, resumen del job y semillas reproducibles.",
+        "url": "https://kwy404.github.io/breakhound/es/automated-testing-in-github-actions.html",
+        "mainEntityOfPage": "https://kwy404.github.io/breakhound/es/automated-testing-in-github-actions.html",
+        "image": "https://kwy404.github.io/breakhound/og.png",
+        "datePublished": "2026-10-12",
+        "dateModified": "2026-10-12",
+        "inLanguage": "es",
+        "proficiencyLevel": "Intermediate",
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "breakhound",
+          "url": "https://kwy404.github.io/breakhound/es/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Cómo hago que el job de GitHub Actions falle cuando hay hallazgos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Pasa --fail-on high (o medium, low, info). El comando termina con código 1 cuando existe un hallazgo de esa severidad o mayor."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿De dónde sale el resumen del job?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "En GitHub Actions breakhound agrega automáticamente un reporte en markdown a GITHUB_STEP_SUMMARY y emite anotaciones. No tienes que activarlo."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Por qué usar npm ci --ignore-scripts?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "npm ci instala exactamente lo que dice el lockfile, y --ignore-scripts omite los scripts de ciclo de vida de las dependencias. breakhound también instala los paquetes npm con --ignore-scripts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿El mismo commit da los mismos hallazgos en cada ejecución?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Para eso sirve la semilla. La semilla por defecto es 42; pasa --seed para elegir otra y anótala, así un fallo se puede reproducir en local."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Necesito escribir propiedades o fuzz targets antes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. breakhound lee los tipos de cada función exportada, genera las entradas por su cuenta y comprueba reglas integradas sobre los resultados, así que la primera ejecución no requiere configuración."
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "breakhound",
+            "item": "https://kwy404.github.io/breakhound/es/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guías",
+            "item": "https://kwy404.github.io/breakhound/es/guides.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "GitHub Actions",
+            "item": "https://kwy404.github.io/breakhound/es/automated-testing-in-github-actions.html"
+          }
+        ]
+      }
+    ]
+  }
+}
+-->
+<section id="why"><h2>Por qué agregar una caza de bugs al CI</h2>
+<p>Los tests unitarios solo cubren los casos que alguien pensó. Una verificación guiada por tipos cubre el resto: <code>npx breakhound</code> lee tus declaraciones de TypeScript, genera entradas para cada parámetro (incluidas zonas horarias, bordes de DST, emoji, surrogates sueltos, <code>-0</code>, <code>NaN</code> y strings vacíos) y comprueba invariantes sobre los resultados. Ejecutarlo en CI significa que una regresión se detecta en el pull request que la introduce, y no en un reporte de bug seis meses después. Para ver cómo funcionan las comprobaciones, consulta los <a href="./#cases">ocho casos documentados</a> de la página principal.</p>
+</section>
+<section id="naive-workflow"><h2>El workflow que todos escriben primero</h2>
+<p>El primer intento suele tener dos problemas. <code>npm install</code> ejecuta los scripts de ciclo de vida de todas las dependencias, y <code>|| true</code> se traga el código de salida, así que el job queda en verde pase lo que pase. Un check que nunca puede fallar es pura decoración.</p>
+<pre data-kind="editor" data-numbered data-lang="yaml" data-title=".github/workflows/breakhound.yml" data-bad="10">
+name: breakhound
+on: [push, pull_request]
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+      - run: npm install
+      - run: npx breakhound . || true
+</pre>
+</section>
+<section id="correct-workflow"><h2>Un workflow que falla ante bugs reales</h2>
+<p>Instala con <code>npm ci --ignore-scripts</code> para obtener un árbol de dependencias reproducible sin ejecutar scripts de instalación, y luego controla por severidad con <code>--fail-on</code>. El proceso termina con código 1 cuando hay un hallazgo de esa severidad o mayor, lo que hace fallar el job.</p>
+<pre data-kind="editor" data-numbered data-lang="yaml" data-title=".github/workflows/breakhound.yml" data-ok="16">
+name: breakhound
+on:
+  push:
+  pull_request:
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npx breakhound . --fail-on high
+</pre>
+<p>Empieza con <code>--fail-on high</code> (surrogates sueltos, crashes, dependencia de la zona horaria) y endurécelo a <code>medium</code> cuando el backlog esté limpio. Si el punto de entrada de tu paquete es la salida de un build, agrega tu paso de build antes del paso de breakhound para que existan las declaraciones y el código.</p>
+<div class="callout"><p>breakhound ejecuta el código que analiza. Eso está bien para tu propio repositorio. En pull requests desde forks, mantén los permisos al mínimo como arriba, no expongas secretos al job y evita <code>pull_request_target</code>.</p></div>
+</section>
+<section id="annotations"><h2>Anotaciones y resumen del job</h2>
+<p>Cuando detecta <code>GITHUB_ACTIONS=true</code>, breakhound emite anotaciones de workflow (<code>::error</code> y similares) para que los hallazgos aparezcan en la página de la ejecución, y agrega un reporte en markdown al archivo indicado por <code>GITHUB_STEP_SUMMARY</code>. Obtienes un resumen legible en la página del job sin pasos extra ni configuración. El encabezado del log y la línea de resumen se ven así:</p>
+<pre data-kind="output" data-lang="text" data-title="Salida de la terminal">
+breakhound v0.1.0  buggy-lib@1.0.0 (local)
+23 functions analyzed, 1 skipped | 4444 calls | 6 time zones | seed 42 | 6.8s
+
+HIGH (5)
+  [lone-surrogate-output] truncate returns a string with a lone surrogate (confidence high)
+    truncate('\u{1F600}', 1)  -&gt; '\ud83d'
+
+Summary: 5 high, 5 medium, 0 low, 2 info
+</pre>
+</section>
+<section id="artifacts"><h2>Conservar la evidencia: JSON, JSONL y artifacts</h2>
+<p>Un check en rojo es más útil cuando los scripts de reproducción y los tests de Vitest están a un clic. Usa <code>--json --output report.json</code> para escribir el reporte completo en un archivo, <code>--log</code> para escribir un log de ejecución en JSON Lines (la variable de entorno <code>BREAKHOUND_LOG</code> también funciona), y sube ambos con <code>actions/upload-artifact</code>. Por defecto breakhound además guarda <code>.breakhound/last-run.jsonl</code> y <code>.breakhound/report.json</code>, salvo que pases <code>--no-save</code>.</p>
+<pre data-kind="editor" data-numbered data-lang="yaml" data-title="Pasos que se añaden tras la instalación">
+      - run: npx breakhound . --fail-on high --log run.jsonl
+      - run: npx breakhound . --json --output report.json
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: breakhound-report
+          path: |
+            report.json
+            run.jsonl
+</pre>
+<p>Las guardas <code>if: always()</code> importan: sin ellas, los pasos posteriores se omiten justo cuando falla el paso de control, que es cuando quieres los archivos.</p>
+</section>
+<section id="baseline"><h2>Fallar solo ante bugs nuevos</h2>
+<p>Una librería antigua puede tener hallazgos que nadie va a poder arreglar esta semana. Guarda un reporte de tu rama principal y pásalo con <code>--baseline</code>. breakhound lista qué hallazgos son nuevos y cuáles se corrigieron desde ese reporte, y <code>--fail-on</code> cuenta entonces solo los nuevos, de modo que el job falla por regresiones y no por el backlog.</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound . --json --output baseline.json
+npx breakhound . --baseline baseline.json --fail-on high
+</pre>
+<p>La misma opción compara dos versiones publicadas de un paquete: guarda un reporte de <code>my-lib@1</code> y luego ejecuta <code>npx breakhound my-lib@2 --baseline my-lib-1.json</code>. En tu propia máquina, <code>--baseline last</code> compara con la ejecución anterior guardada en <code>.breakhound/report.json</code>.</p>
+</section>
+<section id="seeds"><h2>Semillas y reproducibilidad</h2>
+<p>La generación de entradas usa una semilla. La semilla por defecto es 42, así que dos ejecuciones sobre el mismo commit exploran las mismas entradas. Eso es lo que quieres en los pull requests: un fallo no debería desaparecer al volver a ejecutar. Para ampliar la cobertura con el tiempo, ejecuta un workflow programado que pase una semilla distinta, como <code>--seed ${{ github.run_number }}</code>, y usa la semilla impresa en el encabezado del log para repetir la ejecución en local:</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound . --seed 1337 --max-calls 50000 --fail-on high
+</pre>
+<p>También puedes acotar una ejecución ruidosa con <code>--only</code>, <code>--exclude</code> o <code>--rules</code>, y ponerle límites con <code>--max-calls</code> y <code>--timeout</code>. Lecturas relacionadas: <a href="timezone-bugs-javascript.html">bugs de zona horaria en JavaScript</a>, que breakhound ejercita ejecutando bajo varios valores de <code>TZ</code>, y <a href="negative-zero-javascript-bugs.html">bugs de cero negativo</a>. Consulta la <a href="./">página principal</a> para ver la lista completa de opciones.</p>
+</section>

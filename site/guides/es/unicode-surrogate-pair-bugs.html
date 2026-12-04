@@ -1,0 +1,228 @@
+<!--meta
+{
+  "slug": "unicode-surrogate-pair-bugs",
+  "title": "Surrogate pairs y emoji partidos | breakhound",
+  "description": "Por qué cortar un string de JavaScript puede partir un emoji por la mitad, cómo solucionarlo y cómo lo encuentra breakhound.",
+  "h1": "Surrogate pairs y emoji partidos",
+  "crumb": "Surrogate pairs",
+  "lead": "Los strings de JavaScript son UTF-16, así que cortar uno en el índice equivocado puede dejar medio emoji. Esa mitad es un surrogate suelto, y rompe JSON, URLs y el renderizado.",
+  "readTime": "3 min de lectura",
+  "related": [
+    "timezone-bugs-javascript",
+    "negative-zero-javascript-bugs",
+    "automated-testing-in-github-actions"
+  ],
+  "faq": [
+    {
+      "q": "¿Qué es un surrogate suelto?",
+      "a": "<p>La mitad de un surrogate pair UTF-16 sin su pareja. No es un carácter válido, y rompe <code>encodeURIComponent</code>, los roundtrips con <code>TextEncoder</code> y muchos serializadores.</p>"
+    },
+    {
+      "q": "¿Basta con cortar por code points?",
+      "a": "<p>Evita los surrogates sueltos, pero los grapheme clusters como banderas, secuencias con tono de piel y emoji de familia aún pueden partirse en pedazos extraños. Usa <code>Intl.Segmenter</code> cuando el usuario ve el resultado.</p>"
+    },
+    {
+      "q": "¿Cómo compruebo si un string tiene surrogates sueltos?",
+      "a": "<p>En Node 20 y posteriores, llama a <code>str.isWellFormed()</code>. En runtimes más antiguos, usa una expresión regular que detecte un surrogate alto o bajo sin pareja, como en el test generado de arriba.</p>"
+    },
+    {
+      "q": "¿<code>substr</code> tiene el mismo problema que <code>slice</code>?",
+      "a": "<p>Sí. <code>substr</code> está deprecado y cuenta code units igual que <code>slice</code> y <code>substring</code>, así que también puede partir un par por la mitad.</p>"
+    },
+    {
+      "q": "¿Tengo que escribir yo mismo los casos de prueba con emoji?",
+      "a": "<p>No. breakhound lee tus tipos de TypeScript y envía emoji, banderas y surrogates sueltos a cada parámetro string de forma automática. Solo ejecutas <code>npx breakhound ./my-lib</code>.</p>"
+    }
+  ],
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "Surrogate pairs y emoji partidos",
+        "description": "Por qué cortar un string de JavaScript puede partir un emoji por la mitad, cómo solucionarlo y cómo lo encuentra breakhound.",
+        "url": "https://kwy404.github.io/breakhound/es/unicode-surrogate-pair-bugs.html",
+        "mainEntityOfPage": "https://kwy404.github.io/breakhound/es/unicode-surrogate-pair-bugs.html",
+        "image": "https://kwy404.github.io/breakhound/og.png",
+        "datePublished": "2026-10-12",
+        "dateModified": "2026-10-12",
+        "inLanguage": "es",
+        "proficiencyLevel": "Intermediate",
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "breakhound",
+          "url": "https://kwy404.github.io/breakhound/es/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Qué es un surrogate suelto?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "La mitad de un surrogate pair UTF-16 sin su pareja. No es un carácter válido, y rompe encodeURIComponent, los roundtrips con TextEncoder y muchos serializadores."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Basta con cortar por code points?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Evita los surrogates sueltos, pero los grapheme clusters como banderas, secuencias con tono de piel y emoji de familia aún pueden partirse en pedazos extraños. Usa Intl.Segmenter cuando el usuario ve el resultado."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cómo compruebo si un string tiene surrogates sueltos?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "En Node 20 y posteriores, llama a str.isWellFormed(). En runtimes más antiguos, usa una expresión regular que detecte un surrogate alto o bajo sin pareja, como en el test generado de arriba."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿substr tiene el mismo problema que slice?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sí. substr está deprecado y cuenta code units igual que slice y substring, así que también puede partir un par por la mitad."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Tengo que escribir yo mismo los casos de prueba con emoji?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. breakhound lee tus tipos de TypeScript y envía emoji, banderas y surrogates sueltos a cada parámetro string de forma automática. Solo ejecutas npx breakhound ./my-lib."
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "breakhound",
+            "item": "https://kwy404.github.io/breakhound/es/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guías",
+            "item": "https://kwy404.github.io/breakhound/es/guides.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Surrogate pairs",
+            "item": "https://kwy404.github.io/breakhound/es/unicode-surrogate-pair-bugs.html"
+          }
+        ]
+      }
+    ]
+  }
+}
+-->
+<section id="what-is-a-surrogate-pair"><h2>Qué es un surrogate pair y qué es un surrogate suelto</h2>
+<p>Un string de JavaScript es una secuencia de code units de 16 bits. Los caracteres del Basic Multilingual Plane caben en una unidad. Todo lo que está por encima de U+FFFF, incluida la mayoría de los emoji, necesita dos: un surrogate alto (0xD800 a 0xDBFF) seguido de un surrogate bajo (0xDC00 a 0xDFFF). Juntos forman un surrogate pair.</p>
+<p>Un <strong>surrogate suelto</strong> es una mitad de ese par sin su pareja. No es un carácter válido. Se muestra como un recuadro de reemplazo, <code>encodeURIComponent</code> lanza un <code>URIError</code> al recibirlo, <code>TextEncoder</code> lo reemplaza en silencio por U+FFFD, y muchos serializadores JSON y bases de datos lo rechazan o lo corrompen. El bug es difícil de notar porque el string roto solo aparece cuando texto real contiene un emoji justo en la posición equivocada.</p>
+</section>
+<section id="slice-substr-charat"><h2>Cómo slice, substr y charAt parten emoji</h2>
+<p><code>length</code>, <code>slice</code>, <code>substring</code>, <code>substr</code> y <code>charAt</code> cuentan code units, no caracteres. Un emoji tiene longitud 2:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="split.ts" data-bad="3">
+const s = 'hi \u{1F44B}';
+s.length;                    // 5, not 4
+s.slice(0, 4);               // 'hi \uD83D', a lone high surrogate
+[...s].slice(0, 4).join(''); // 'hi \u{1F44B}', code points are kept whole
+</pre>
+<p>Estos son los sospechosos habituales y lo que cuenta cada uno:</p>
+<table>
+<tr><th>Método</th><th>Cuenta</th><th>Puede dejar un surrogate suelto</th></tr>
+<tr><td><code>slice(a, b)</code>, <code>substring(a, b)</code></td><td>code units</td><td>sí</td></tr>
+<tr><td><code>substr(a, n)</code></td><td>code units</td><td>sí</td></tr>
+<tr><td><code>charAt(i)</code>, <code>str[i]</code></td><td>code units</td><td>sí</td></tr>
+<tr><td><code>split('')</code></td><td>code units</td><td>sí</td></tr>
+<tr><td><code>[...str]</code>, <code>for...of</code>, <code>Array.from</code></td><td>code points</td><td>no</td></tr>
+</table>
+<p>Las víctimas clásicas son funciones auxiliares que todo proyecto tiene: truncar con puntos suspensivos, tomar la primera letra para un avatar, rellenar o ajustar a un ancho de columna.</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="truncate.ts" data-bad="3">
+export function truncate(text: string, max: number): string {
+  // bug: slice counts UTF-16 code units, so it can cut an emoji in half
+  return text.length &gt; max ? text.slice(0, max) : text;
+}
+
+export function initials(name: string): string {
+  return name.charAt(0).toUpperCase();
+}
+</pre>
+<p>Con la entrada <code>'\u{1F600}'</code> y un límite de 1, <code>truncate</code> devuelve <code>'\uD83D'</code>. <code>initials</code> hace lo mismo con un nombre que empieza con un emoji.</p>
+</section>
+<section id="real-bugs"><h2>Bugs reales corregidos en proyectos conocidos</h2>
+<p>No es un error de principiante. Se corrigió en <a href="https://github.com/google/budoux/pull/1411">google/budoux#1411</a> y <a href="https://github.com/microsoft/vscode-js-debug/pull/2423">microsoft/vscode-js-debug#2423</a>, ambos fusionados. Esos proyectos los mantienen personas que conocen bien Unicode, y el bug se coló igual, porque los tests unitarios rara vez ponen un emoji en el punto de corte. La lección es que no puedes confiar en acordarte; necesitas entradas que caigan a propósito en el límite.</p>
+</section>
+<section id="how-to-fix-it"><h2>Cómo solucionarlo</h2>
+<p>La solución más pequeña es trabajar con code points en lugar de code units:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="truncate.ts" data-ok="3">
+export function truncate(text: string, max: number): string {
+  const chars = Array.from(text);
+  return chars.length &gt; max ? chars.slice(0, max).join('') : text;
+}
+
+export function initials(name: string): string {
+  const [first = ''] = Array.from(name);
+  return first.toUpperCase();
+}
+</pre>
+<p>Eso elimina los surrogates sueltos, pero un code point sigue sin ser lo que el usuario percibe como un carácter. Las banderas, las secuencias con tono de piel y los emoji de familia son varios code points unidos, y los acentos combinados también son code points separados. Cuando necesites los caracteres tal como los percibe el usuario, usa <code>Intl.Segmenter</code> con <code>granularity: 'grapheme'</code>:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="graphemes.ts">
+export function truncateGraphemes(text: string, max: number): string {
+  const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  const parts = Array.from(seg.segment(text), (s) =&gt; s.segment);
+  return parts.length &gt; max ? parts.slice(0, max).join('') : text;
+}
+</pre>
+<p>Como última línea de defensa en el borde de salida, <code>String.prototype.toWellFormed()</code> (Node 20+) reemplaza cualquier surrogate suelto por U+FFFD, y <code>isWellFormed()</code> te permite comprobarlo antes. Úsalos para contener el daño, no para ocultar la causa.</p>
+</section>
+<section id="how-breakhound-catches-it"><h2>Cómo detecta breakhound los surrogates sueltos</h2>
+<p>Para cada parámetro <code>string</code>, breakhound genera casos límite del paquete edgegoat: emoji, banderas, surrogates sueltos y otro Unicode incómodo, además de argumentos numéricos que mueven la posición de corte. Cada llamada se ejecuta en un proceso hijo aislado con un timeout. Luego la regla <code>lone-surrogate-output</code> revisa cada string del resultado y reporta la entrada más corta que produce uno roto.</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound ./my-lib --rules lone-surrogate-output
+</pre>
+<pre data-kind="output" data-lang="text" data-title="Salida de la terminal">
+breakhound v0.1.0  buggy-lib@1.0.0 (local)
+23 functions analyzed, 1 skipped | 4444 calls | 6 time zones | seed 42 | 6.8s
+
+HIGH (2)
+  [lone-surrogate-output] truncate returns a string with a lone surrogate (confidence high)
+    truncate('\u{1F600}', 1)  -&gt; '\ud83d'
+  [lone-surrogate-output] initials returns a string with a lone surrogate (confidence high)
+    initials('\u{1F600}')  -&gt; '\ud83d'
+</pre>
+<p>Cada hallazgo incluye un script de reproducción y un test de Vitest listo que puedes conservar como test de regresión:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="truncate.test.ts">
+import { expect, test } from 'vitest';
+import { truncate } from 'my-lib';
+
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?&lt;![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+test("truncate returns well formed UTF-16", () =&gt; {
+  const result = truncate('\u{1F600}', 1);
+  expect(result).not.toMatch(LONE_SURROGATE);
+});
+</pre>
+<p>La misma ejecución también reporta crashes, fugas de <code>NaN</code> y salidas que dependen de la zona, así que un solo comando cubre más que strings. Consulta los <a href="./#cases">ocho casos documentados</a> para ver la lista completa de reglas y <a href="timezone-bugs-javascript.html">bugs de zona horaria</a> para el lado de las fechas.</p>
+<div class="callout"><p>breakhound ejecuta el código del paquete que analiza. Ejecútalo sobre código en el que confíes, o dentro de un contenedor.</p></div>
+</section>

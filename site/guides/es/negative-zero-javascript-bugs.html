@@ -1,0 +1,204 @@
+<!--meta
+{
+  "slug": "negative-zero-javascript-bugs",
+  "title": "Cero negativo y signos menos perdidos | breakhound",
+  "description": "Cómo -0 y Math.trunc hacen perder el signo menos de valores entre -1 y 0, y cómo detectarlo.",
+  "h1": "Cero negativo y signos menos perdidos",
+  "crumb": "Cero negativo",
+  "lead": "JavaScript tiene dos ceros, y la diferencia entre ellos es invisible para ===, String() y JSON. Así rompe -0 el formateo de números, cómo ocurrió el bug de pdf.js y cómo encontrarlo sin escribir un solo test.",
+  "readTime": "3 min de lectura",
+  "related": [
+    "timezone-bugs-javascript",
+    "unicode-surrogate-pair-bugs",
+    "automated-testing-in-github-actions"
+  ],
+  "faq": [
+    {
+      "q": "¿Es -0 === 0 verdadero en JavaScript?",
+      "a": "<p>Sí. La igualdad estricta y la laxa tratan a los dos ceros como iguales. Usa <code>Object.is(x, -0)</code> cuando necesites distinguirlos.</p>"
+    },
+    {
+      "q": "¿Por qué Math.trunc(-0.5) devuelve -0?",
+      "a": "<p>El truncamiento conserva el signo de la entrada, y el resultado tiene magnitud cero, por lo que es cero negativo. Al imprimirlo da <code>\"0\"</code>, que es como se pierde el signo menos.</p>"
+    },
+    {
+      "q": "¿toFixed conserva el signo de los números negativos pequeños?",
+      "a": "<p>Depende del valor. <code>(-0.4).toFixed(0)</code> devuelve <code>\"-0\"</code>, mientras que <code>(-0).toFixed(0)</code> devuelve <code>\"0\"</code>. No asumas que ambos se comportan igual.</p>"
+    },
+    {
+      "q": "¿Cómo convierto -0 en 0?",
+      "a": "<p>Suma cero: <code>-0 + 0</code> es <code>0</code>. Sumar ceros de signo opuesto da cero positivo con el redondeo al más cercano.</p>"
+    },
+    {
+      "q": "¿Puede breakhound encontrar bugs de cero negativo en código sin tests?",
+      "a": "<p>Sí. Lee los tipos de TypeScript (<code>.d.ts</code>) para decidir qué generar en cada parámetro y luego ejecuta el oráculo <code>negative-zero-sign</code>. Apúntalo a un paquete o a una ruta local con <code>npx breakhound ./my-lib</code>.</p>"
+    }
+  ],
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "Cero negativo y signos menos perdidos",
+        "description": "Cómo -0 y Math.trunc hacen perder el signo menos de valores entre -1 y 0, y cómo detectarlo.",
+        "url": "https://kwy404.github.io/breakhound/es/negative-zero-javascript-bugs.html",
+        "mainEntityOfPage": "https://kwy404.github.io/breakhound/es/negative-zero-javascript-bugs.html",
+        "image": "https://kwy404.github.io/breakhound/og.png",
+        "datePublished": "2026-10-12",
+        "dateModified": "2026-10-12",
+        "inLanguage": "es",
+        "proficiencyLevel": "Intermediate",
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "breakhound",
+          "url": "https://kwy404.github.io/breakhound/es/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Es -0 === 0 verdadero en JavaScript?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sí. La igualdad estricta y la laxa tratan a los dos ceros como iguales. Usa Object.is(x, -0) cuando necesites distinguirlos."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Por qué Math.trunc(-0.5) devuelve -0?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "El truncamiento conserva el signo de la entrada, y el resultado tiene magnitud cero, por lo que es cero negativo. Al imprimirlo da \"0\", que es como se pierde el signo menos."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿toFixed conserva el signo de los números negativos pequeños?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Depende del valor. (-0.4).toFixed(0) devuelve \"-0\", mientras que (-0).toFixed(0) devuelve \"0\". No asumas que ambos se comportan igual."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cómo convierto -0 en 0?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Suma cero: -0 + 0 es 0. Sumar ceros de signo opuesto da cero positivo con el redondeo al más cercano."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Puede breakhound encontrar bugs de cero negativo en código sin tests?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sí. Lee los tipos de TypeScript (.d.ts) para decidir qué generar en cada parámetro y luego ejecuta el oráculo negative-zero-sign. Apúntalo a un paquete o a una ruta local con npx breakhound ./my-lib."
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "breakhound",
+            "item": "https://kwy404.github.io/breakhound/es/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guías",
+            "item": "https://kwy404.github.io/breakhound/es/guides.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Cero negativo",
+            "item": "https://kwy404.github.io/breakhound/es/negative-zero-javascript-bugs.html"
+          }
+        ]
+      }
+    ]
+  }
+}
+-->
+<section id="two-zeros"><h2>JavaScript tiene dos ceros</h2>
+<p>Los números de punto flotante IEEE 754 llevan un bit de signo, así que <code>0</code> y <code>-0</code> son valores distintos que se comparan como iguales. <code>-0 === 0</code> es <code>true</code>, y <code>String(-0)</code>, los template literals y <code>JSON.stringify(-0)</code> producen <code>"0"</code>. El signo solo se puede observar por unas pocas puertas: <code>Object.is(-0, 0)</code> es <code>false</code>, <code>1 / -0</code> es <code>-Infinity</code> y <code>Math.sign(-0)</code> devuelve <code>-0</code>.</p>
+<p>El cero negativo no es nada exótico. Aparece siempre que un número negativo se redondea o trunca hacia cero: <code>Math.trunc(-0.5)</code>, <code>Math.round(-0.4)</code>, <code>Math.ceil(-0.2)</code> y <code>-1 * 0</code> devuelven <code>-0</code>. Cualquier librería que haga aritmética con números proporcionados por el usuario se lo encontrará tarde o temprano.</p>
+</section>
+<section id="where-it-bites"><h2>Dónde muerde realmente -0</h2>
+<p>Como <code>-0</code> se imprime como <code>"0"</code>, el bug rara vez es el cero en sí. Es la información del signo que desaparece <em>antes</em> de que se cree el cero. Tres lugares causan la mayoría de los reportes reales:</p>
+<ul>
+<li><strong>Math.trunc y similares.</strong> Separar un número en parte entera y parte fraccionaria con <code>Math.trunc</code> convierte todo valor del intervalo abierto (-1, 0) en <code>-0</code> para la parte entera. Cuando conviertes esa parte a string, el signo menos ya no está.</li>
+<li><strong>toFixed.</strong> <code>(-0.4).toFixed(0)</code> devuelve <code>"-0"</code>, pero <code>(-0).toFixed(0)</code> devuelve <code>"0"</code>. Dos entradas que parecen equivalentes producen strings distintos, y el código que postprocesa el resultado (quitar "-0", volver a parsearlo) se comporta de forma inconsistente.</li>
+<li><strong>Comprobaciones de igualdad.</strong> <code>Object.is</code> trata a los dos ceros como diferentes, mientras que <code>===</code> no. Aserciones de test como <code>expect(x).toBe(0)</code> fallan con <code>-0</code> porque <code>toBe</code> usa <code>Object.is</code>.</li>
+</ul>
+</section>
+<section id="naive-code"><h2>El código ingenuo que pierde el signo</h2>
+<p>Un formateador de punto fijo es un ejemplo clásico. Separa el número, formatea la fracción y vuelve a unir las partes. Funciona con toda entrada positiva y con todo número menor o igual que -1, por eso pasa la revisión de código y los tests escritos a mano.</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="format.ts" data-bad="2">
+export function formatFixed(n: number): string {
+  const whole = Math.trunc(n);
+  const frac = Math.round(Math.abs(n - whole) * 100);
+  return `${whole}.${String(frac).padStart(2, '0')}`;
+}
+
+formatFixed(-1.5); // '-1.50'
+formatFixed(-0.5); // '0.50'  (the minus sign is gone)
+</pre>
+<p>Para <code>-0.5</code>, <code>Math.trunc</code> devuelve <code>-0</code>, el template literal lo imprime como <code>0</code>, y un saldo, una temperatura o un delta negativo se muestra como positivo. La salida está bien formada y no se lanza ninguna excepción, así que nada en tus logs apuntará al problema.</p>
+</section>
+<section id="pdfjs"><h2>Un caso real: el pull request 22017 de pdf.js</h2>
+<p>Esto no es hipotético. El fix <a href="https://github.com/mozilla/pdf.js/pull/22017">mozilla/pdf.js#22017</a> corrigió una ruta de código donde los valores negativos mayores que -1 perdían su signo, el mismo tipo de bug que el formateador de arriba. Bugs así sobreviven años porque las entradas que fallan están en una franja estrecha de la recta numérica que casi nadie escribe en un test. Un generador que prueba a propósito valores entre -1 y 0 los encuentra en segundos.</p>
+</section>
+<section id="fix"><h2>La solución</h2>
+<p>Decide el signo de forma explícita, a partir de la entrada original, antes de hacer cualquier cosa que pueda redondearlo hasta perderlo. Trabaja con el valor absoluto y vuelve a poner el signo al final:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="format.ts" data-ok="2">
+export function formatFixed(n: number): string {
+  const sign = n &lt; 0 ? '-' : '';
+  const abs = Math.abs(n);
+  const whole = Math.trunc(abs);
+  const frac = Math.round((abs - whole) * 100);
+  return `${sign}${whole}.${String(frac).padStart(2, '0')}`;
+}
+</pre>
+<p>Cuando de verdad necesites distinguir los ceros, usa <code>Object.is(x, -0)</code>, no <code>x === -0</code>. Cuando quieras normalizarlos, <code>x + 0</code> convierte <code>-0</code> en <code>0</code>. Decide qué comportamiento promete tu API y déjalo documentado.</p>
+<div class="callout"><p>Regla práctica: nunca derives el signo de un resultado a partir de un valor que ya fue truncado o redondeado. Léelo de la entrada.</p></div>
+</section>
+<section id="breakhound"><h2>Detectarlo automáticamente con breakhound</h2>
+<p>El oráculo <code>negative-zero-sign</code> busca funciones donde un valor entre -1 y 0 pierde su signo menos en la salida. El generador de entradas ya incluye <code>-0</code> y otros casos límite del paquete edgegoat, así que no escribes nada. Mira cómo breakhound encuentra bugs automáticamente para conocer el enfoque general.</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound ./my-lib --rules negative-zero-sign --plain
+</pre>
+<pre data-kind="output" data-lang="text" data-title="Salida de la terminal">
+MEDIUM (1)
+  [negative-zero-sign] formatFixed drops the minus sign of numbers between -1 and 0 (confidence medium)
+    formatFixed(-0.5)  -&gt; '0.50'
+    formatFixed(0.5)  -&gt; '0.50'
+    formatFixed(-1.5)  -&gt; '-1.50'
+</pre>
+<p>Cada hallazgo viene con un script de reproducción mínimo y un test de Vitest listo para pegar, así que el test de regresión para la solución ya existe:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="format.test.ts">
+import { expect, test } from 'vitest';
+import { formatFixed } from 'buggy-lib';
+
+test("formatFixed keeps the sign of -0.5", () =&gt; {
+  expect(formatFixed(-0.5)).not.toBe(formatFixed(0.5));
+});
+</pre>
+<p>Para que no vuelva, ejecuta el mismo comando en cada pull request. La <a href="automated-testing-in-github-actions.html">guía de GitHub Actions</a> muestra el workflow, y el testing de roundtrip cubre una clase relacionada de pérdida silenciosa de datos. Vuelve a la <a href="./">página principal</a> para ver la lista completa de oráculos.</p>
+</section>

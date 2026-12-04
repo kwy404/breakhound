@@ -1,0 +1,236 @@
+<!--meta
+{
+  "slug": "timezone-bugs-javascript",
+  "title": "Bugs de zona horaria en fechas de JavaScript | breakhound",
+  "description": "Cómo mezclar getters UTC y locales rompe el código de fechas en otras zonas horarias, y cómo breakhound lo detecta.",
+  "h1": "Bugs de zona horaria en fechas de JavaScript",
+  "crumb": "Bugs de zona horaria",
+  "lead": "Un Date de JavaScript es un único instante, pero cada getter responde en alguna zona horaria. Mezcla dos de ellos y tu código funciona en tu laptop y falla para la mitad del planeta.",
+  "readTime": "4 min de lectura",
+  "related": [
+    "negative-zero-javascript-bugs",
+    "automated-testing-in-github-actions",
+    "unicode-surrogate-pair-bugs"
+  ],
+  "faq": [
+    {
+      "q": "¿Por qué mi test de fechas pasa en local pero falla en CI?",
+      "a": "<p>Las máquinas de CI suelen correr en UTC mientras tu laptop corre en tu zona local. Cualquier código que mezcle getters UTC y locales se comporta distinto entre ambas. Define <code>TZ</code> de forma explícita en el test y ejecútalo con más de una zona.</p>"
+    },
+    {
+      "q": "¿Qué zonas horarias debería probar?",
+      "a": "<p>Al menos UTC, una zona al oeste de UTC como <code>America/New_York</code>, una muy al este como <code>Pacific/Kiritimati</code> y una zona con horario de verano. breakhound usa seis zonas por defecto.</p>"
+    },
+    {
+      "q": "¿Debería usar los métodos getUTC en todas partes?",
+      "a": "<p>No. Usa UTC para almacenar y para comparar instantes, y la zona del usuario para mostrar. El bug está en mezclar ambos dentro de una misma decisión, no en usar uno u otro.</p>"
+    },
+    {
+      "q": "¿Funciona asignar process.env.TZ en tiempo de ejecución en Node?",
+      "a": "<p>En versiones modernas de Node, sí: asignar <code>process.env.TZ</code> actualiza la zona para las llamadas de fecha posteriores. Los tests generados se apoyan en eso y restauran el valor original al terminar.</p>"
+    },
+    {
+      "q": "¿Puede breakhound revisar funciones que reciben callbacks u objetos Date?",
+      "a": "<p>Sí. Genera entradas a partir de tus tipos <code>.d.ts</code>, incluidas fechas y callbacks generados, y luego compara los resultados entre zonas.</p>"
+    }
+  ],
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "Bugs de zona horaria en fechas de JavaScript",
+        "description": "Cómo mezclar getters UTC y locales rompe el código de fechas en otras zonas horarias, y cómo breakhound lo detecta.",
+        "url": "https://kwy404.github.io/breakhound/es/timezone-bugs-javascript.html",
+        "mainEntityOfPage": "https://kwy404.github.io/breakhound/es/timezone-bugs-javascript.html",
+        "image": "https://kwy404.github.io/breakhound/og.png",
+        "datePublished": "2026-10-12",
+        "dateModified": "2026-10-12",
+        "inLanguage": "es",
+        "proficiencyLevel": "Intermediate",
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "breakhound",
+          "url": "https://kwy404.github.io/breakhound/es/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Por qué mi test de fechas pasa en local pero falla en CI?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Las máquinas de CI suelen correr en UTC mientras tu laptop corre en tu zona local. Cualquier código que mezcle getters UTC y locales se comporta distinto entre ambas. Define TZ de forma explícita en el test y ejecútalo con más de una zona."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Qué zonas horarias debería probar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Al menos UTC, una zona al oeste de UTC como America/New_York, una muy al este como Pacific/Kiritimati y una zona con horario de verano. breakhound usa seis zonas por defecto."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Debería usar los métodos getUTC en todas partes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Usa UTC para almacenar y para comparar instantes, y la zona del usuario para mostrar. El bug está en mezclar ambos dentro de una misma decisión, no en usar uno u otro."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Funciona asignar process.env.TZ en tiempo de ejecución en Node?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "En versiones modernas de Node, sí: asignar process.env.TZ actualiza la zona para las llamadas de fecha posteriores. Los tests generados se apoyan en eso y restauran el valor original al terminar."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Puede breakhound revisar funciones que reciben callbacks u objetos Date?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sí. Genera entradas a partir de tus tipos .d.ts, incluidas fechas y callbacks generados, y luego compara los resultados entre zonas."
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "breakhound",
+            "item": "https://kwy404.github.io/breakhound/es/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guías",
+            "item": "https://kwy404.github.io/breakhound/es/guides.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Bugs de zona horaria",
+            "item": "https://kwy404.github.io/breakhound/es/timezone-bugs-javascript.html"
+          }
+        ]
+      }
+    ]
+  }
+}
+-->
+<section id="why-timezone-bugs-happen"><h2>Por qué los bugs de zona horaria en JavaScript son tan comunes</h2>
+<p>Un <code>Date</code> guarda un único número: milisegundos desde 1970-01-01T00:00:00Z. Todo lo demás es interpretación. <code>getFullYear()</code>, <code>getMonth()</code> y <code>getHours()</code> interpretan ese número en la zona horaria del host, definida por la variable de entorno <code>TZ</code> en Node o por el sistema operativo en un navegador. <code>getUTCFullYear()</code> y compañía lo interpretan en UTC. <code>Intl.DateTimeFormat</code> y <code>toLocaleString</code> usan la zona del host, salvo que pases <code>timeZone</code>.</p>
+<p>Eso te da al menos tres respuestas a la pregunta "¿en qué año estamos?", y discrepan durante unas horas cada día. Tu laptop corre en una zona, tu runner de CI suele correr en UTC y tus usuarios están en todas partes. Un test que pasa en local y falla en CI, o al revés, es el síntoma clásico.</p>
+</section>
+<section id="utc-vs-local-getters"><h2>Mezclar getters UTC y locales</h2>
+<p>La versión más común del bug es una comparación hecha en una zona y una presentación hecha en otra. Aquí hay una etiqueta de fecha relativa que muestra "Mar 5" para fechas del año en curso y "Mar 5, 2024" en caso contrario:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="label.ts" data-bad="3">
+export function label(date: Date, now: Date): string {
+  // bug: the year is compared in UTC, but the text is rendered in the host zone
+  if (date.getUTCFullYear() === now.getUTCFullYear()) {
+    return date.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+  }
+  return date.toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+</pre>
+<p>Funciona todo el año. Pero el 31 de diciembre en Nueva York, la noche ya es 1 de enero en UTC. El código decide que el año es distinto e imprime un año que el usuario no espera, o lo contrario para una fecha al otro lado de la medianoche. El bug solo aparece unas pocas horas al año en cada zona, por eso los tests y la revisión de código lo pasan por alto.</p>
+<p>Es la misma clase de bug que se corrigió en <a href="https://github.com/github/relative-time-element/pull/384">github/relative-time-element#384</a>: la comprobación del año usaba UTC en lugar de la zona horaria en la que se mostraba la fecha. La solución es elegir una zona por operación y usarla tanto para la decisión como para la salida:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="label.ts" data-ok="2">
+export function label(date: Date, now: Date, timeZone?: string): string {
+  const year = (d: Date) =&gt;
+    Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone }).format(d));
+  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone };
+  if (year(date) !== year(now)) opts.year = 'numeric';
+  return date.toLocaleDateString('en', opts);
+}
+</pre>
+</section>
+<section id="daylight-saving-time"><h2>El horario de verano rompe "un día equivale a 24 horas"</h2>
+<p>Dos veces al año, en la mayoría de las zonas, un día local dura 23 o 25 horas. El código que suma <code>days * 86400000</code> milisegundos queda con una hora de diferencia en esos días, y a veces en la fecha de calendario equivocada:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="addDays.ts" data-bad="3">
+export function addDays(date: Date, days: number): Date {
+  // bug: a local day is not always 24 hours
+  return new Date(date.getTime() + days * 86400000);
+}
+</pre>
+<p>Si lo que quieres decir es "la misma hora del reloj, N días de calendario después", usa los setters de calendario, que manejan la transición por ti:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="addDays.ts" data-ok="3">
+export function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+</pre>
+<p>Si lo que quieres decir es exactamente 24 horas, conserva la aritmética en milisegundos pero dilo en el nombre de la función. Se trata de tomar la decisión a propósito. El cambio de hora de primavera y el de otoño también son donde falla el parseo: una hora local como 02:30 no existe una noche y ocurre dos veces otra.</p>
+</section>
+<section id="dates-before-1970"><h2>Fechas anteriores a 1970 y timestamps negativos</h2>
+<p>El timestamp cero es la medianoche UTC del 1 de enero de 1970. Cualquier zona al oeste de UTC ve ese instante como el 31 de diciembre de 1969. Eso convierte al timestamp cero, y a los timestamps negativos pequeños, en una sonda perfecta para código que depende de la zona. Los valores negativos también exponen errores de redondeo, por ejemplo cuando alguien usa <code>Math.floor</code> de un lado y división entera del otro.</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="yearLabel.ts" data-bad="2">
+export function yearLabel(ms: number): string {
+  return String(new Date(ms).getFullYear());
+}
+</pre>
+<p>Esta función está bien mientras todos entiendan que significa "el año en la zona del host". Es un bug cuando quien la llama espera una respuesta estable para la misma entrada, que es lo que promete una función pura con un argumento numérico. Llámala con <code>0</code> en UTC y obtienes <code>1970</code>. Llámala en <code>America/Sao_Paulo</code> y obtienes <code>1969</code>. O recibe un argumento <code>timeZone</code>, o usa <code>getUTCFullYear()</code> y documéntalo.</p>
+</section>
+<section id="how-breakhound-catches-it"><h2>Cómo detecta breakhound los bugs de zona horaria</h2>
+<p>No tienes que recordar qué instantes son peligrosos. breakhound lee los tipos de TypeScript de tu paquete y genera entradas para cada parámetro, incluidos los casos límite de fechas del paquete edgegoat: fronteras de zonas horarias, transiciones de DST y fechas anteriores a 1970. Cada función se ejecuta en un proceso hijo aislado bajo varios valores de <code>TZ</code> (seis por defecto, entre ellos UTC, America/Sao_Paulo, Pacific/Kiritimati y America/New_York). Si el resultado cambia solo porque cambió la zona del host, reporta un hallazgo <code>timezone-dependent</code>.</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound ./my-lib --rules timezone-dependent
+</pre>
+<pre data-kind="output" data-lang="text" data-title="Salida de la terminal">
+HIGH (1)
+  [timezone-dependent] yearLabel returns different results in different time zones (confidence medium)
+    TZ=UTC yearLabel(0)  -&gt; '1970'
+    TZ=America/Sao_Paulo yearLabel(0)  -&gt; '1969'
+    TZ=Pacific/Kiritimati yearLabel(0)  -&gt; '1969'
+    TZ=America/New_York yearLabel(0)  -&gt; '1969'
+</pre>
+<p>Cada hallazgo viene con un script de reproducción mínimo y un test listo que define <code>TZ</code> por sí mismo, para que lo pegues en tu suite:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="yearLabel.test.ts">
+import { expect, test } from 'vitest';
+import { yearLabel } from 'my-lib';
+
+test("yearLabel does not depend on the host time zone", () =&gt; {
+  const original = process.env.TZ;
+  try {
+    process.env.TZ = 'UTC';
+    const expected = yearLabel(0);
+    process.env.TZ = 'America/Sao_Paulo';
+    expect(yearLabel(0)).toEqual(expected);
+  } finally {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  }
+});
+</pre>
+<p>Las ejecuciones usan semilla (por defecto 42), así que el mismo comando da los mismos hallazgos. Lee cómo encontrar bugs automáticamente en JavaScript para ver el flujo completo, y <a href="automated-testing-in-github-actions.html">testing automatizado en GitHub Actions</a> para ejecutarlo en cada pull request.</p>
+<div class="callout"><p>breakhound ejecuta el código del paquete que analiza. Ejecútalo sobre código en el que confíes, o dentro de un contenedor.</p></div>
+</section>
+<section id="fix-checklist"><h2>Una lista de verificación que previene el bug</h2>
+<ul>
+<li>Elige una zona por operación y úsala tanto para comparar como para mostrar.</li>
+<li>Pasa <code>timeZone</code> de forma explícita a <code>Intl.DateTimeFormat</code> y <code>toLocaleString</code> cuando la zona importe.</li>
+<li>Usa setters de calendario (<code>setDate</code>, <code>setMonth</code>) para la aritmética de calendario, no constantes en milisegundos.</li>
+<li>Prueba con al menos UTC, una zona al oeste de UTC, una zona muy al este y una zona con DST.</li>
+<li>Incluye el timestamp <code>0</code>, timestamps negativos y las últimas horas del 31 de diciembre en tus fixtures.</li>
+</ul>
+<p>Los casos límite de Unicode causan una clase parecida de fallos silenciosos, que se trata en <a href="unicode-surrogate-pair-bugs.html">bugs de surrogate pairs</a>.</p>
+</section>

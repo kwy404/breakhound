@@ -1,15 +1,15 @@
 {
   "tool": {
     "name": "breakhound",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "target": {
-    "spec": "C:\\Users\\Hadouken Game Center\\own\\breakhound\\test\\fixtures\\buggy-lib",
+    "spec": "C:\\Users\\Hadouken Game Center\\AppData\\Local\\Temp\\claude\\w\\wave3\\breakhound\\test\\fixtures\\buggy-lib",
     "name": "buggy-lib",
     "version": "1.0.0",
     "source": "local",
-    "types": "C:\\Users\\Hadouken Game Center\\own\\breakhound\\test\\fixtures\\buggy-lib\\dist\\index.d.ts",
-    "entry": "C:\\Users\\Hadouken Game Center\\own\\breakhound\\test\\fixtures\\buggy-lib\\dist\\index.js"
+    "types": "C:\\Users\\Hadouken Game Center\\AppData\\Local\\Temp\\claude\\w\\wave3\\breakhound\\test\\fixtures\\buggy-lib\\dist\\index.d.ts",
+    "entry": "C:\\Users\\Hadouken Game Center\\AppData\\Local\\Temp\\claude\\w\\wave3\\breakhound\\test\\fixtures\\buggy-lib\\dist\\index.js"
   },
   "options": {
     "seed": 42,
@@ -39,7 +39,7 @@
     "analyzed": 23,
     "skipped": 1,
     "calls": 4444,
-    "durationMs": 2232,
+    "durationMs": 1006,
     "budgetExhausted": false,
     "unconfirmed": 0
   },
@@ -348,12 +348,12 @@
       "evidence": [
         {
           "call": "randomToken()",
-          "result": "'d9aesp7o0ew'",
+          "result": "'niebzscub7a'",
           "note": "first call"
         },
         {
           "call": "randomToken()",
-          "result": "'hp0vn2nwgnc'",
+          "result": "'1vw2ekf7kw5'",
           "note": "second call"
         }
       ],

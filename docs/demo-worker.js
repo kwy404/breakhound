@@ -353,7 +353,7 @@ function hasLoneOut(v, depth = 0) {
 function bugsOf(fn, args, r) {
   const out = [];
   if (r.kind === 'throw' && /^(TypeError|ReferenceError|InternalError)$/.test(r.name) || (r.kind === 'throw' && /call stack/i.test(r.message))) {
-    out.push({ rule: 'unexpected-crash', title: 'Crash on valid input', why: `throws ${r.name} for a value its parameters accept` });
+    out.push({ rule: 'unexpected-crash', title: 'Crash on valid input', why: `throws ${r.name} for a value its parameters accept`, err: r.name });
   }
   if (r.kind === 'value') {
     if (allWellFormed(args) && hasLoneOut(r.value)) out.push({ rule: 'lone-surrogate-output', title: 'Split emoji', why: 'returns half of a surrogate pair' });
@@ -366,7 +366,7 @@ function bugsOf(fn, args, r) {
         const flipped = args.slice();
         flipped[i] = -args[i];
         const r2 = call(fn, flipped);
-        if (r2.kind === 'value' && r2.value === r.value && r.value !== '0') out.push({ rule: 'negative-zero-sign', title: 'Lost minus sign', why: `prints the same text for ${src(args[i])} and ${src(-args[i])}` });
+        if (r2.kind === 'value' && r2.value === r.value && r.value !== '0') out.push({ rule: 'negative-zero-sign', title: 'Lost minus sign', why: `prints the same text for ${src(args[i])} and ${src(-args[i])}`, a: src(args[i]), b: src(-args[i]) });
       }
     }
   }

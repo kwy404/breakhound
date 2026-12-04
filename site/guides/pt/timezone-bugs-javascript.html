@@ -1,0 +1,236 @@
+<!--meta
+{
+  "slug": "timezone-bugs-javascript",
+  "title": "Bugs de fuso horário em datas JavaScript | breakhound",
+  "description": "Como misturar getters UTC e locais quebra código de datas em outros fusos horários, e como o breakhound pega isso.",
+  "h1": "Bugs de fuso horário em datas JavaScript",
+  "crumb": "Bugs de fuso horário",
+  "lead": "Um Date do JavaScript é um único instante, mas cada getter responde em algum fuso horário. Misture dois deles e seu código funciona no seu notebook e erra para metade do planeta.",
+  "readTime": "4 min de leitura",
+  "related": [
+    "negative-zero-javascript-bugs",
+    "automated-testing-in-github-actions",
+    "unicode-surrogate-pair-bugs"
+  ],
+  "faq": [
+    {
+      "q": "Por que meu teste de data passa localmente mas falha no CI?",
+      "a": "<p>Máquinas de CI geralmente rodam em UTC, enquanto seu notebook roda no fuso local. Qualquer código que mistura getters UTC e locais se comporta de forma diferente entre os dois. Defina o <code>TZ</code> explicitamente no teste e rode com mais de um fuso.</p>"
+    },
+    {
+      "q": "Quais fusos horários devo testar?",
+      "a": "<p>No mínimo UTC, um fuso a oeste de UTC como <code>America/New_York</code>, um bem a leste como <code>Pacific/Kiritimati</code> e um fuso com horário de verão. O breakhound usa seis fusos por padrão.</p>"
+    },
+    {
+      "q": "Devo usar os métodos getUTC em todo lugar?",
+      "a": "<p>Não. Use UTC para armazenamento e para comparações entre instantes, e o fuso de quem está vendo para exibição. O bug está em misturar os dois dentro de uma mesma decisão, não em usar um deles.</p>"
+    },
+    {
+      "q": "Definir process.env.TZ em tempo de execução funciona no Node?",
+      "a": "<p>Nas versões modernas do Node, sim: atribuir <code>process.env.TZ</code> atualiza o fuso para as chamadas de data seguintes. Os testes gerados dependem disso e restauram o valor original no final.</p>"
+    },
+    {
+      "q": "O breakhound consegue verificar funções que recebem callbacks ou objetos Date?",
+      "a": "<p>Sim. Ele gera entradas a partir dos seus tipos <code>.d.ts</code>, incluindo datas e callbacks gerados, e depois compara os resultados entre fusos.</p>"
+    }
+  ],
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "Bugs de fuso horário em datas JavaScript",
+        "description": "Como misturar getters UTC e locais quebra código de datas em outros fusos horários, e como o breakhound pega isso.",
+        "url": "https://kwy404.github.io/breakhound/pt/timezone-bugs-javascript.html",
+        "mainEntityOfPage": "https://kwy404.github.io/breakhound/pt/timezone-bugs-javascript.html",
+        "image": "https://kwy404.github.io/breakhound/og.png",
+        "datePublished": "2026-10-12",
+        "dateModified": "2026-10-12",
+        "inLanguage": "pt-BR",
+        "proficiencyLevel": "Intermediate",
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "breakhound",
+          "url": "https://kwy404.github.io/breakhound/pt/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Por que meu teste de data passa localmente mas falha no CI?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Máquinas de CI geralmente rodam em UTC, enquanto seu notebook roda no fuso local. Qualquer código que mistura getters UTC e locais se comporta de forma diferente entre os dois. Defina o TZ explicitamente no teste e rode com mais de um fuso."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Quais fusos horários devo testar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No mínimo UTC, um fuso a oeste de UTC como America/New_York, um bem a leste como Pacific/Kiritimati e um fuso com horário de verão. O breakhound usa seis fusos por padrão."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Devo usar os métodos getUTC em todo lugar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. Use UTC para armazenamento e para comparações entre instantes, e o fuso de quem está vendo para exibição. O bug está em misturar os dois dentro de uma mesma decisão, não em usar um deles."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Definir process.env.TZ em tempo de execução funciona no Node?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Nas versões modernas do Node, sim: atribuir process.env.TZ atualiza o fuso para as chamadas de data seguintes. Os testes gerados dependem disso e restauram o valor original no final."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "O breakhound consegue verificar funções que recebem callbacks ou objetos Date?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sim. Ele gera entradas a partir dos seus tipos .d.ts, incluindo datas e callbacks gerados, e depois compara os resultados entre fusos."
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "breakhound",
+            "item": "https://kwy404.github.io/breakhound/pt/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Guias",
+            "item": "https://kwy404.github.io/breakhound/pt/guides.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Bugs de fuso horário",
+            "item": "https://kwy404.github.io/breakhound/pt/timezone-bugs-javascript.html"
+          }
+        ]
+      }
+    ]
+  }
+}
+-->
+<section id="why-timezone-bugs-happen"><h2>Por que bugs de fuso horário em JavaScript são tão comuns</h2>
+<p>Um <code>Date</code> guarda um único número: milissegundos desde 1970-01-01T00:00:00Z. Todo o resto é interpretação. <code>getFullYear()</code>, <code>getMonth()</code> e <code>getHours()</code> interpretam esse número no fuso horário do host, definido pela variável de ambiente <code>TZ</code> no Node ou pelo sistema operacional no navegador. <code>getUTCFullYear()</code> e companhia interpretam em UTC. <code>Intl.DateTimeFormat</code> e <code>toLocaleString</code> usam o fuso do host, a menos que você passe <code>timeZone</code>.</p>
+<p>Isso dá pelo menos três respostas para a pergunta "que ano é este?", e elas divergem por algumas horas todo dia. Seu notebook roda em um fuso, o runner de CI normalmente roda em UTC, e seus usuários estão em todo lugar. Um teste que passa localmente e falha no CI, ou o contrário, é o sintoma clássico.</p>
+</section>
+<section id="utc-vs-local-getters"><h2>Misturando getters UTC e locais</h2>
+<p>A versão mais comum do bug é uma comparação feita em um fuso e uma exibição feita em outro. Aqui vai um rótulo de data relativa que mostra "Mar 5" para datas do ano atual e "Mar 5, 2024" nos demais casos:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="label.ts" data-bad="3">
+export function label(date: Date, now: Date): string {
+  // bug: the year is compared in UTC, but the text is rendered in the host zone
+  if (date.getUTCFullYear() === now.getUTCFullYear()) {
+    return date.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+  }
+  return date.toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+</pre>
+<p>Funciona o ano inteiro. Aí, em 31 de dezembro em Nova York, a noite já virou 1º de janeiro em UTC. O código decide que o ano é diferente e imprime um ano que quem vê não espera, ou o inverso para uma data do outro lado da meia-noite. O bug só aparece por poucas horas por ano em cada fuso, e por isso passa batido em testes e code review.</p>
+<p>É a mesma classe de bug corrigida em <a href="https://github.com/github/relative-time-element/pull/384">github/relative-time-element#384</a>: a verificação do ano usava UTC em vez do fuso horário em que a data era exibida. A correção é escolher um fuso por operação e usá-lo tanto para a decisão quanto para a saída:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="label.ts" data-ok="2">
+export function label(date: Date, now: Date, timeZone?: string): string {
+  const year = (d: Date) =&gt;
+    Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone }).format(d));
+  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone };
+  if (year(date) !== year(now)) opts.year = 'numeric';
+  return date.toLocaleDateString('en', opts);
+}
+</pre>
+</section>
+<section id="daylight-saving-time"><h2>O horário de verão quebra a ideia de que "um dia são 24 horas"</h2>
+<p>Duas vezes por ano, na maioria dos fusos, um dia local tem 23 ou 25 horas. Código que soma <code>days * 86400000</code> milissegundos cai uma hora fora nesses dias, e às vezes na data de calendário errada:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="addDays.ts" data-bad="3">
+export function addDays(date: Date, days: number): Date {
+  // bug: a local day is not always 24 hours
+  return new Date(date.getTime() + days * 86400000);
+}
+</pre>
+<p>Se você quer dizer "o mesmo horário no relógio, N dias de calendário depois", use os setters de calendário, que tratam a transição por você:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="addDays.ts" data-ok="3">
+export function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+</pre>
+<p>Se você quer dizer exatamente 24 horas, mantenha a conta em milissegundos, mas deixe isso claro no nome da função. O ponto é fazer a escolha de propósito. A entrada e a saída do horário de verão também são onde o parsing dá errado: um horário local como 02:30 não existe em uma noite e acontece duas vezes em outra.</p>
+</section>
+<section id="dates-before-1970"><h2>Datas anteriores a 1970 e timestamps negativos</h2>
+<p>O timestamp zero é a meia-noite UTC de 1º de janeiro de 1970. Qualquer lugar a oeste de UTC vê esse instante como 31 de dezembro de 1969. Isso faz do timestamp zero, e de timestamps negativos pequenos, uma sonda perfeita para código que depende de fuso. Valores negativos também expõem erros de arredondamento, por exemplo quando alguém usa <code>Math.floor</code> de um lado e divisão inteira do outro.</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="yearLabel.ts" data-bad="2">
+export function yearLabel(ms: number): string {
+  return String(new Date(ms).getFullYear());
+}
+</pre>
+<p>Essa função está certa desde que todo mundo concorde que ela significa "o ano no fuso do host". Vira bug quando quem chama espera uma resposta estável para a mesma entrada, que é o que uma função pura com um argumento numérico promete. Chame com <code>0</code> em UTC e você recebe <code>1970</code>. Chame em <code>America/Sao_Paulo</code> e você recebe <code>1969</code>. Ou receba um argumento <code>timeZone</code>, ou use <code>getUTCFullYear()</code> e documente.</p>
+</section>
+<section id="how-breakhound-catches-it"><h2>Como o breakhound pega bugs de fuso horário</h2>
+<p>Você não precisa lembrar quais instantes são perigosos. O breakhound lê os tipos TypeScript do seu pacote e gera entradas para cada parâmetro, incluindo casos de borda de datas do pacote edgegoat: limites de fuso horário, transições de horário de verão e datas anteriores a 1970. Cada função roda em um processo filho isolado com vários valores de <code>TZ</code> (seis por padrão, incluindo UTC, America/Sao_Paulo, Pacific/Kiritimati e America/New_York). Se o resultado muda só porque o fuso do host mudou, ele reporta um achado <code>timezone-dependent</code>.</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound ./my-lib --rules timezone-dependent
+</pre>
+<pre data-kind="output" data-lang="text" data-title="Saída do terminal">
+HIGH (1)
+  [timezone-dependent] yearLabel returns different results in different time zones (confidence medium)
+    TZ=UTC yearLabel(0)  -&gt; '1970'
+    TZ=America/Sao_Paulo yearLabel(0)  -&gt; '1969'
+    TZ=Pacific/Kiritimati yearLabel(0)  -&gt; '1969'
+    TZ=America/New_York yearLabel(0)  -&gt; '1969'
+</pre>
+<p>Todo achado vem com um script de reprodução mínimo e um teste pronto que define o <code>TZ</code> por conta própria, para você colar na sua suíte:</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="yearLabel.test.ts">
+import { expect, test } from 'vitest';
+import { yearLabel } from 'my-lib';
+
+test("yearLabel does not depend on the host time zone", () =&gt; {
+  const original = process.env.TZ;
+  try {
+    process.env.TZ = 'UTC';
+    const expected = yearLabel(0);
+    process.env.TZ = 'America/Sao_Paulo';
+    expect(yearLabel(0)).toEqual(expected);
+  } finally {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  }
+});
+</pre>
+<p>As execuções usam seed (padrão 42), então o mesmo comando gera os mesmos achados. Leia como encontrar bugs automaticamente em JavaScript para ver o fluxo completo, e <a href="automated-testing-in-github-actions.html">testes automatizados no GitHub Actions</a> para rodar isso em todo pull request.</p>
+<div class="callout"><p>O breakhound executa o código do pacote que analisa. Rode-o em código em que você confia, ou dentro de um container.</p></div>
+</section>
+<section id="fix-checklist"><h2>Um checklist que evita o bug</h2>
+<ul>
+<li>Escolha um fuso por operação e use-o tanto na comparação quanto na exibição.</li>
+<li>Passe <code>timeZone</code> explicitamente para <code>Intl.DateTimeFormat</code> e <code>toLocaleString</code> quando o fuso importar.</li>
+<li>Use setters de calendário (<code>setDate</code>, <code>setMonth</code>) para contas de calendário, não constantes em milissegundos.</li>
+<li>Teste com pelo menos UTC, um fuso a oeste de UTC, um fuso bem a leste e um fuso com horário de verão.</li>
+<li>Inclua o timestamp <code>0</code>, timestamps negativos e as últimas horas de 31 de dezembro nas suas fixtures.</li>
+</ul>
+<p>Casos de borda de Unicode causam uma classe parecida de falhas silenciosas, tratada em <a href="unicode-surrogate-pair-bugs.html">bugs de surrogate pairs</a>.</p>
+</section>

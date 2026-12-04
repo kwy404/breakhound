@@ -1,218 +1,240 @@
-// Guide pages (long reads with a margin notes column), the case index and the
-// 404 page.
-import { icon, illustration } from './art.mjs';
-import { GUIDES, SITE, esc } from './layout.mjs';
+// Guide pages (long reads with a margin notes column), the guide index and
+// the 404 page. Every function takes the strings of one language.
+import { artImg, icon, illustration } from './art.mjs';
+import { GUIDES, HREFLANG, LANGS, SITE, dir, esc, fmt } from './layout.mjs';
 import { ORACLES } from './home.mjs';
-import { NOTES } from './notes.mjs';
 
-export const TOPICS = {
-  unicode: 'Unicode',
-  time: 'Dates and time',
-  numbers: 'Numbers',
-  invariants: 'Invariants',
-  ci: 'CI',
-};
+export const UPDATED = '2026-12-04';
 
-export const UPDATED = '2026-10-15';
-const UPDATED_LABEL = 'October 15, 2026';
-
-function crumbs(items) {
+function crumbs(items, t) {
   const lis = items
     .map(([label, href], i) => (i === items.length - 1 ? `<li><span aria-current="page">${label}</span></li>` : `<li><a href="${href}">${label}</a></li>`))
     .join('');
-  return `<nav class="crumbs" aria-label="Breadcrumb"><ol class="breadcrumbs">${lis}</ol></nav>`;
+  return `<nav class="bh-crumbs" aria-label="${esc(t.ui.breadcrumb)}"><ol>${lis}</ol></nav>`;
 }
 
 function note([kind, label, html]) {
   const ic = { def: 'book', ev: 'pin', case: 'folder', cmd: 'terminal' }[kind];
-  return `<aside class="mnote mnote-${kind}"><p class="mnote-label">${icon(ic)}${label}</p><p>${html}</p></aside>`;
+  return `<aside class="bh-mnote bh-mnote-${kind}"><p class="bh-mnote-label">${icon(ic)}<span class="bh-hand">${label}</span></p><p>${html}</p></aside>`;
 }
 
 /** Renders one guide. `guide` holds the parsed source: meta and body html. */
-export function guideBody(guide, all) {
+export function guideBody(guide, all, t, notes, R) {
   const { meta } = guide;
   const g = GUIDES.find((x) => x.slug === meta.slug);
-  const notes = NOTES[meta.slug] || {};
+  const mine = notes[meta.slug] || {};
   const sections = [...guide.body.matchAll(/<section id="([^"]+)"><h2>([\s\S]*?)<\/h2>/g)].map((m) => [m[1], m[2]]);
-  let body = guide.body.replace(/<section id="([^"]+)"><h2>([\s\S]*?)<\/h2>/g, (all, id, h) => {
-    const n = notes[id] ? note(notes[id]) : '';
-    return `<section id="${id}" class="chapter"><h2><a href="#${id}" class="anchor" aria-hidden="true" tabindex="-1">#</a>${h}</h2>${n}`;
+  let body = guide.body.replace(/<section id="([^"]+)"><h2>([\s\S]*?)<\/h2>/g, (_, id, h) => {
+    const n = mine[id] ? note(mine[id]) : '';
+    return `<section id="${id}" class="bh-chapter"><h2><a href="#${id}" class="bh-anchor" aria-hidden="true" tabindex="-1">#</a>${h}</h2>${n}`;
   });
-  body = body.replace(/<div class="callout"><p>([\s\S]*?)<\/p><\/div>/g, `<div class="callout callout-warning"><p class="callout-title">${icon('isolation')}Handle with care</p><p>$1</p></div>`);
-  const toc = [...sections, ['faq', 'Questions on the record'], ['related', 'Related case files']]
-    .map(([id, h]) => `<li><a href="#${id}">${h.replace(/<[^>]+>/g, '')}</a></li>`)
-    .join('');
+  body = body.replace(/<div class="callout"><p>([\s\S]*?)<\/p><\/div>/g, `<div class="bh-callout"><p class="bh-callout-title">${icon('isolation')}${t.ui.careTitle}</p><p>$1</p></div>`);
+  const toc = [...sections, ['faq', t.guide.faq], ['related', t.guide.related]].map(([id, h]) => `<li><a href="#${id}">${h.replace(/<[^>]+>/g, '')}</a></li>`).join('');
   const faq = meta.faq
-    .map((f, i) => `<details class="collapse q"${i === 0 ? ' open' : ''}><summary class="collapse-title"><span class="q-no">Q${i + 1}</span>${f.q}</summary><div class="collapse-content">${f.a}</div></details>`)
+    .map((f, i) => `<details class="bh-q"${i === 0 ? ' open' : ''}><summary><span class="bh-q-no">Q${i + 1}</span><span class="bh-q-text">${f.q}</span>${icon('chevron', 'ic bh-chev')}</summary><div class="bh-q-a">${f.a}</div></details>`)
     .join('');
   const related = meta.related
     .map((slug) => {
       const r = all.find((x) => x.meta.slug === slug);
       const rg = GUIDES.find((x) => x.slug === slug);
-      return `<a href="${slug}.html" class="rel"><span class="rel-no">Case file ${rg.file}</span><strong>${esc(r.meta.h1)}</strong><span>${esc(r.meta.description)}</span></a>`;
+      return `<a href="${slug}.html" class="bh-rel"><span class="bh-rel-no">${fmt(t.guide.relatedNo, { file: rg.file })}</span><strong>${esc(r.meta.h1)}</strong><span>${esc(r.meta.description)}</span></a>`;
     })
     .join('');
   const oracle = ORACLES.find((o) => o.guide === meta.slug);
-  return `<div class="read-progress" aria-hidden="true"></div>
-<div class="wrap">
-  ${crumbs([['breakhound', './'], ['Guides', 'guides.html'], [meta.crumb, '']])}
-  <header class="cover">
-    <div class="cover-text">
-      <p class="cover-file"><span class="file-no">Case file ${g.file}</span><span class="file-topic">${TOPICS[g.topic]}</span></p>
+  return `<div class="bh-progress" aria-hidden="true"></div>
+<div class="bh-wrap">
+  ${crumbs([['breakhound', './'], [t.nav.guides, 'guides.html'], [esc(meta.crumb), '']], t)}
+  <header class="bh-cover">
+    <div class="bh-cover-text">
+      <p class="bh-docket"><span class="bh-docket-no">${fmt(t.guide.fileNo, { file: g.file })}</span><span class="bh-kicker">${icon(oracle ? oracle.rule : g.topic === 'ci' ? 'ci' : 'magnifier')}${t.topics[g.topic]}</span></p>
       <h1>${esc(meta.h1)}</h1>
-      <p class="lead">${meta.lead}</p>
-      <p class="cover-meta"><span>By <a href="https://github.com/kwy404" rel="author">Alexandre Kohler</a></span><span>Updated <time datetime="${UPDATED}">${UPDATED_LABEL}</time></span><span>${meta.readTime}</span></p>
+      <p class="bh-lead">${meta.lead}</p>
+      <p class="bh-cover-meta"><span>${t.guide.by} <a href="https://github.com/kwy404" rel="author">Alexandre Kohler</a></span><span>${t.guide.updated} <time datetime="${UPDATED}">${t.guide.updatedLabel}</time></span><span>${esc(meta.readTime)}</span></p>
     </div>
-    <div class="cover-art" aria-hidden="true">${illustration('folders', 'ill cover-folders')}<span class="cover-ic">${icon(oracle ? oracle.rule : g.topic === 'ci' ? 'ci' : 'magnifier')}</span></div>
+    <div class="bh-cover-art" aria-hidden="true">${illustration('reports', 'bh-spot')}</div>
   </header>
-  <div class="read">
-    <article class="read-main">
-      <aside class="mnote mnote-toc" aria-labelledby="toc-title"><p class="mnote-label" id="toc-title">${icon('folder')}In this file</p><ol>${toc}</ol></aside>
+  <div class="bh-read">
+    <article class="bh-read-main bh-prose">
+      <aside class="bh-mnote bh-mnote-toc" aria-labelledby="toc-title"><p class="bh-mnote-label" id="toc-title">${icon('folder')}<span class="bh-hand">${t.guide.toc}</span></p><ol>${toc}</ol></aside>
 ${body}
-      <section id="faq" class="chapter"><h2><a href="#faq" class="anchor" aria-hidden="true" tabindex="-1">#</a>Questions on the record</h2><div class="accordion collapse-plus">${faq}</div></section>
-      <aside class="guide-cta" aria-label="Get started">
-        <img src="assets/mascot.svg" width="96" height="96" alt="" loading="lazy">
-        <div><h2>Let Sniff work your library</h2><p>No install, no config, no tests to write. You get a reproduction and a Vitest test for every bug.</p>
-        <div class="close-cmd"><code id="cta-cmd">npx breakhound ./my-lib</code><button type="button" class="copy-btn" v-copy-from="#cta-cmd" aria-label="Copy the command">${icon('copy')}Copy</button></div></div>
+      <section id="faq" class="bh-chapter"><h2><a href="#faq" class="bh-anchor" aria-hidden="true" tabindex="-1">#</a>${t.guide.faq}</h2><div class="bh-faq-list">${faq}</div></section>
+      <aside class="bh-guide-cta" aria-label="${esc(t.guide.ctaAria)}">
+        ${artImg(R, 'sniff', 110, 101, '')}
+        <div><h2>${t.guide.ctaTitle}</h2><p>${t.guide.ctaLead}</p>
+        <div class="bh-cmd"><span class="bh-cmd-ps" aria-hidden="true">$</span><code id="cta-cmd">npx breakhound ./my-lib</code><button type="button" class="bh-copy" v-copy-from="#cta-cmd" aria-label="${esc(t.ui.copyCmd)}">${icon('copy')}<span>${t.ui.copy}</span></button></div></div>
       </aside>
-      <section id="related" class="chapter"><h2><a href="#related" class="anchor" aria-hidden="true" tabindex="-1">#</a>Related case files</h2><div class="related">${related}</div></section>
+      <section id="related" class="bh-chapter"><h2><a href="#related" class="bh-anchor" aria-hidden="true" tabindex="-1">#</a>${t.guide.related}</h2><div class="bh-related">${related}</div></section>
     </article>
   </div>
 </div>`;
 }
 
-/** JSON-LD for a guide: the original graph with a fresh modified date and the guides hub in the breadcrumb. */
-export function guideJsonLd(meta) {
+/** JSON-LD for a guide: the source graph with a fresh date and breadcrumb. */
+export function guideJsonLd(meta, t) {
   const ld = structuredClone(meta.jsonld);
+  const base = SITE + dir(t.lang);
   for (const node of ld['@graph']) {
     if (node['@type'] === 'TechArticle') {
       node.dateModified = UPDATED;
       node.author = { '@type': 'Person', name: 'Alexandre Kohler', url: 'https://github.com/kwy404', sameAs: ['https://github.com/kwy404', 'https://www.linkedin.com/in/alexandre-silva-173687256/'] };
     }
     if (node['@type'] === 'BreadcrumbList') {
-      const item = node.itemListElement.find((x) => x.position === 2);
-      if (item) item.item = `${SITE}guides.html`;
+      node.itemListElement = [
+        { '@type': 'ListItem', position: 1, name: 'breakhound', item: base },
+        { '@type': 'ListItem', position: 2, name: t.nav.guides, item: `${base}guides.html` },
+        { '@type': 'ListItem', position: 3, name: meta.crumb, item: `${base}${meta.slug}.html` },
+      ];
     }
   }
   return ld;
 }
 
-/** The case index: every guide and every oracle, with a top filter bar. */
-export function indexBody(guides) {
+/** The guide index: every guide and every oracle, with a filter bar. */
+export function indexBody(guides, t) {
+  const x = t.index;
   const cards = [];
   for (const g of GUIDES) {
-    const m = guides.find((x) => x.meta.slug === g.slug).meta;
-    cards.push({ kind: 'guide', topic: g.topic, no: `Case file ${g.file}`, title: m.h1, sum: m.description, href: `${g.slug}.html`, foot: m.readTime, ic: ORACLES.find((o) => o.guide === g.slug && o.topic === g.topic)?.rule || (g.topic === 'ci' ? 'ci' : 'magnifier') });
+    const m = guides.find((y) => y.meta.slug === g.slug).meta;
+    cards.push({ kind: 'guide', topic: g.topic, no: g.file, title: m.h1, sum: m.description, href: `${g.slug}.html`, foot: m.readTime, ic: ORACLES.find((o) => o.guide === g.slug)?.rule || (g.topic === 'ci' ? 'ci' : 'magnifier') });
   }
   ORACLES.forEach((o, i) => {
-    cards.push({ kind: 'oracle', topic: o.topic, no: `Case ${String(i + 1).padStart(2, '0')}`, title: o.name, sum: `${o.sum} Oracle id ${o.rule}.`, href: `./#case-${o.rule}`, foot: `Recorded on ${o.fn}`, ic: o.rule });
+    const tr = t.oracles[o.rule];
+    cards.push({ kind: 'oracle', topic: o.topic, no: `${t.ui.count} ${String(i + 1).padStart(2, '0')}`, title: tr.name, sum: `${tr.sum} ${fmt(x.oracleId, { rule: o.rule })}`, href: `./#case-${o.rule}`, foot: fmt(x.recorded, { fn: o.fn }), ic: o.rule });
   });
-  const data = cards.map((c) => ({ kind: c.kind, topic: c.topic, text: `${c.title} ${c.sum} ${c.no} ${TOPICS[c.topic]}`.toLowerCase() }));
+  const data = cards.map((c) => ({ kind: c.kind, topic: c.topic, text: `${c.title} ${c.sum} ${c.no} ${t.topics[c.topic]}`.toLowerCase() }));
   const html = cards
     .map(
-      (c, i) => `<a href="${c.href}" class="icard icard-${c.kind}" v-show="cardMatch(${i}, q, kind, topic)">
-  <span class="icard-tab"><span>${c.no}</span><span class="icard-kind">${c.kind === 'guide' ? 'Guide' : 'Oracle'}</span></span>
-  <span class="icard-body"><span class="icard-ic">${icon(c.ic)}</span><strong>${esc(c.title)}</strong><span class="icard-sum">${esc(c.sum)}</span></span>
-  <span class="icard-foot"><span class="tag">${TOPICS[c.topic]}</span><span>${esc(c.foot)}</span></span>
+      (c, i) => `<a href="${c.href}" class="bh-icard bh-icard-${c.kind}" v-show="cardMatch(${i}, q, kind, topic)">
+  <span class="bh-icard-tab"><span>${c.no}</span><span class="bh-icard-kind">${c.kind === 'guide' ? x.guide : x.oracle}</span></span>
+  <span class="bh-icard-body"><span class="bh-icard-head"><span class="bh-tile">${icon(c.ic)}</span><strong>${esc(c.title)}</strong></span><span class="bh-icard-sum">${esc(c.sum)}</span></span>
+  <span class="bh-icard-foot"><span class="bh-tag">${t.topics[c.topic]}</span><span>${esc(c.foot)}</span></span>
 </a>`,
     )
     .join('\n');
-  const topicBtns = [['all', 'All topics'], ...Object.entries(TOPICS)]
-    .map(([k, v]) => `<button type="button" class="chip-btn" :aria-pressed="topic === '${k}' ? 'true' : 'false'" aria-pressed="${k === 'all'}" @click="topic = '${k}'">${v}</button>`)
+  const topicBtns = [['all', x.allTopics], ...Object.entries(t.topics)]
+    .map(([k, v]) => `<button type="button" class="bh-chipbtn" :aria-pressed="topic === '${k}' ? 'true' : 'false'" aria-pressed="${k === 'all'}" @click="topic = '${k}'">${v}</button>`)
     .join('');
-  const kindBtns = [['all', 'Everything'], ['guide', 'Guides'], ['oracle', 'Oracles']]
-    .map(([k, v]) => `<button type="button" class="seg-btn" :aria-pressed="kind === '${k}' ? 'true' : 'false'" aria-pressed="${k === 'all'}" @click="kind = '${k}'">${v}</button>`)
+  const kindBtns = Object.entries(x.kinds)
+    .map(([k, v]) => `<button type="button" class="bh-seg-btn" :aria-pressed="kind === '${k}' ? 'true' : 'false'" aria-pressed="${k === 'all'}" @click="kind = '${k}'"><span>${v}</span></button>`)
     .join('');
-  return `<section class="ix-hero">
-  <div class="wrap ix-hero-in">
+  return `<section class="bh-ix-hero">
+  <div class="bh-wrap bh-ix-hero-in">
     <div>
-      ${crumbs([['breakhound', './'], ['Guides', '']])}
-      <p class="kicker">${icon('folder')}Case index</p>
-      <h1>Every case Sniff has worked</h1>
-      <p class="lead">Four guides on the bugs breakhound looks for and on running it in CI, plus the eight oracles. Filter by topic or search for a rule.</p>
+      ${crumbs([['breakhound', './'], [t.nav.guides, '']], t)}
+      <p class="bh-kicker">${icon('book')}${x.kicker}</p>
+      <h1>${x.h1}</h1>
+      <p class="bh-lead">${x.lead}</p>
     </div>
-    ${illustration('board', 'ill ix-ill')}
+    ${illustration('reports', 'bh-spot bh-ix-art')}
   </div>
 </section>
-<div class="ix" v-data="{ q: '', kind: 'all', topic: 'all' }">
-  <script type="application/json" id="ix-data">${JSON.stringify(data)}</script>
-  <div class="filterbar">
-    <div class="wrap filterbar-in">
-      <label class="ix-search">${icon('search')}<input type="search" v-model="q" placeholder="Search the case index" aria-label="Search the case index"></label>
-      <div class="seg" role="group" aria-label="Kind">${kindBtns}</div>
-      <div class="ix-topics" role="group" aria-label="Topic">${topicBtns}</div>
-      <p class="ix-count" aria-live="polite"><strong v-text="cardCount(q, kind, topic)">${cards.length}</strong> of ${cards.length} files</p>
+<div class="bh-ix" v-data="{ q: '', kind: 'all', topic: 'all' }">
+  <script type="application/json" id="ix-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+  <div class="bh-filterbar">
+    <div class="bh-wrap bh-filterbar-in">
+      <label class="bh-ix-search">${icon('search')}<input type="text" inputmode="search" v-model="q" placeholder="${esc(x.searchPh)}" aria-label="${esc(x.searchAria)}"></label>
+      <div class="bh-seg" role="group" aria-label="${esc(x.kindAria)}">${kindBtns}</div>
+      <div class="bh-ix-topics" role="group" aria-label="${esc(x.topicAria)}">${topicBtns}</div>
+      <p class="bh-ix-count" aria-live="polite"><strong v-text="cardCount(q, kind, topic)">${cards.length}</strong> ${x.of} ${cards.length} ${x.files}</p>
     </div>
   </div>
-  <div class="wrap">
-    <div class="icards">
+  <div class="bh-wrap">
+    <div class="bh-icards">
 ${html}
     </div>
-    <div class="ix-empty" v-show="!cardCount(q, kind, topic)" style="display: none">${illustration('lens', 'ill ix-empty-ill')}<p><strong>No case matches.</strong> Sniff is still searching. Try another word or clear the filters.</p><button type="button" class="btn btn-outline btn-sm" @click="q = ''; kind = 'all'; topic = 'all'">Clear filters</button></div>
+    <div class="bh-ix-empty" v-show="!cardCount(q, kind, topic)" style="display: none">${illustration('stand', 'bh-spot')}<p><strong>${x.emptyTitle}</strong> ${x.empty}</p><button type="button" class="bh-btn bh-btn-line" @click="q = ''; kind = 'all'; topic = 'all'">${x.clear}</button></div>
   </div>
 </div>`;
 }
 
-export function indexJsonLd(guides) {
+export function indexJsonLd(guides, t) {
+  const base = SITE + dir(t.lang);
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'CollectionPage',
-        name: 'breakhound guides: the case index',
-        url: `${SITE}guides.html`,
-        description: 'Four guides on the bugs breakhound looks for and on running it in CI.',
-        inLanguage: 'en',
-        isPartOf: { '@type': 'WebSite', name: 'breakhound', url: SITE },
+        name: t.index.collection,
+        url: `${base}guides.html`,
+        description: t.meta.guidesDesc,
+        inLanguage: HREFLANG[t.lang],
+        isPartOf: { '@type': 'WebSite', name: 'breakhound', url: base },
         mainEntity: {
           '@type': 'ItemList',
-          itemListElement: GUIDES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}${g.slug}.html`, name: guides.find((x) => x.meta.slug === g.slug).meta.h1 })),
+          itemListElement: GUIDES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${base}${g.slug}.html`, name: guides.find((x) => x.meta.slug === g.slug).meta.h1 })),
         },
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'breakhound', item: SITE },
-          { '@type': 'ListItem', position: 2, name: 'Guides', item: `${SITE}guides.html` },
+          { '@type': 'ListItem', position: 1, name: 'breakhound', item: base },
+          { '@type': 'ListItem', position: 2, name: t.nav.guides, item: `${base}guides.html` },
         ],
       },
     ],
   };
 }
 
-export function notFoundBody() {
-  return `<section class="nf">
-  <div class="wrap nf-in">
-    <div class="nf-art" aria-hidden="true">${illustration('lens', 'ill nf-lens')}${illustration('paw-trail', 'ill nf-trail')}</div>
+/**
+ * The 404 page. GitHub Pages serves one 404 for every path, so it holds the
+ * text in every language and shows the one that matches the path or the
+ * browser. Links are rooted at /breakhound/ by the build.
+ */
+export function notFoundBody(all) {
+  const block = (l) => {
+    const t = all[l];
+    const x = t.nf;
+    const home = `/breakhound/${dir(l)}`;
+    return `<div class="bh-nf-lang" lang="${HREFLANG[l]}" data-nf-lang="${l}"${l === 'en' ? '' : ' hidden'}>
+      <p class="bh-kicker">${icon('paw')}${x.kicker}</p>
+      <h1>${x.h1}</h1>
+      <p class="bh-lead">${x.lead}</p>
+      <div class="bh-nf-term"><pre><code><span class="t-green">~/court</span> <span class="t-dim">$</span> npx breakhound ./this-page
+<span class="t-red">${esc(x.termErr)}</span>
+<span class="t-dim">${esc(x.termHint)}</span></code></pre></div>
+      <p class="bh-nf-moved" data-moved hidden></p>
+      <div class="bh-nf-cta"><a class="bh-btn bh-btn-ink" href="${home}">${icon('terminal')}${x.home}</a><a class="bh-btn bh-btn-line" href="${home}guides.html">${icon('book')}${x.guides}</a></div>
+    </div>`;
+  };
+  const moved = Object.fromEntries(LANGS.map((l) => [l, { lead: all[l].nf.moved, to: all[l].nf.movedTo }]));
+  return `<section class="bh-nf">
+  <div class="bh-wrap bh-nf-in">
+    <div class="bh-nf-art" aria-hidden="true">${illustration('stand', 'bh-spot')}</div>
     <div>
-      <p class="kicker">${icon('paw')}Error 404</p>
-      <h1>Sniff lost the trail</h1>
-      <p class="lead">This page could not be found. The scent stops here, but the case files are still on the desk.</p>
-      <div class="nf-term"><pre><code><span class="t-green">~/cases</span> <span class="t-dim">$</span> npx breakhound ./this-page
-<span class="t-red">breakhound: not a path and not a valid npm package name</span>
-<span class="t-dim">Hints: try the home page or the case index</span></code></pre></div>
-      <p class="nf-moved" data-moved hidden></p>
-      <div class="nf-cta"><a class="btn btn-primary" href="./">${icon('terminal')}Back to the home page</a><a class="btn btn-outline" href="guides.html">${icon('folder')}Open the guides</a></div>
+    ${LANGS.map(block).join('\n')}
     </div>
   </div>
 </section>
+<script type="application/json" id="nf-moved">${JSON.stringify(moved).replace(/</g, '\\u003c')}</script>
 <script>
 (function () {
-  // Guides that were merged into the home page and the remaining guides.
+  var langs = ['pt', 'es', 'ja'];
+  var m = /^\\/breakhound\\/(pt|es|ja)\\//.exec(location.pathname);
+  var lang = m ? m[1] : '';
+  if (!lang) {
+    try { lang = localStorage.getItem('breakhound:lang') || ''; } catch (e) {}
+    if (langs.indexOf(lang) < 0) lang = (navigator.language || '').toLowerCase().slice(0, 2);
+  }
+  if (langs.indexOf(lang) < 0) lang = 'en';
+  var blocks = document.querySelectorAll('[data-nf-lang]');
+  for (var i = 0; i < blocks.length; i++) blocks[i].hidden = blocks[i].getAttribute('data-nf-lang') !== lang;
+  if (lang !== 'en') document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+  // Guides that were merged into the home page.
   var moved = {
-    'find-bugs-automatically-javascript': ['/breakhound/#try', 'the home page, which now starts with a live demo'],
-    'fuzz-testing-typescript': ['/breakhound/#how', 'the procedure on the home page'],
-    'property-based-testing-without-writing-tests': ['/breakhound/#cases', 'the eight case files on the home page'],
-    'roundtrip-testing-encode-decode': ['/breakhound/#case-roundtrip', 'the roundtrip case file'],
+    'find-bugs-automatically-javascript': ['#try', 0],
+    'fuzz-testing-typescript': ['#how', 1],
+    'property-based-testing-without-writing-tests': ['#cases', 2],
+    'roundtrip-testing-encode-decode': ['#case-roundtrip', 3],
   };
+  var text = JSON.parse(document.getElementById('nf-moved').textContent)[lang];
   var slug = location.pathname.replace(/^.*\\//, '').replace(/\\.html$/, '');
   var to = moved[slug];
-  var el = document.querySelector('[data-moved]');
+  var el = document.querySelector('[data-nf-lang="' + lang + '"] [data-moved]');
   if (!to || !el) return;
   var a = document.createElement('a');
-  a.href = to[0];
-  a.textContent = to[1];
-  el.append('This guide was retired. Its content lives on in ', a, '.');
+  a.href = '/breakhound/' + (lang === 'en' ? '' : lang + '/') + to[0];
+  a.textContent = text.to[to[1]];
+  el.append(text.lead + ' ', a, '.');
   el.hidden = false;
 })();
 </script>`;

@@ -1,166 +1,207 @@
-// Shared page chrome for the breakhound site: head, top bar, search dialog
-// and footer. Used by scripts/build-docs.mjs.
-import { icon, sprite } from './art.mjs';
+// Shared page chrome for the breakhound site: head, top bar, language menu,
+// search dialog and footer. Used by scripts/build-docs.mjs.
+// Every page is built once per language. English lives at the root of docs/,
+// the other languages in docs/<lang>/. `R` is the relative path from a page to
+// the root (shared assets), and page links stay relative inside a language.
+import { artImg, icon, sprite } from './art.mjs';
 
 export const SITE = 'https://kwy404.github.io/breakhound/';
-export const MONSOON_CSS = 'https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css';
-export const VOODOO_JS = 'https://cdn.jsdelivr.net/npm/voodoojs@1.0.0/dist/voodoo.full.min.js';
+export const LANGS = ['en', 'pt', 'es', 'ja'];
+export const HREFLANG = { en: 'en', pt: 'pt-BR', es: 'es', ja: 'ja' };
+export const MONSOON_CSS = 'https://cdn.jsdelivr.net/npm/monsooncss@0.2.1/dist/monsoon.min.css';
+export const VOODOO_JS = 'https://cdn.jsdelivr.net/npm/voodoojs@1.1.1/dist/voodoo.full.min.js';
 export const GITHUB = 'https://github.com/kwy404/breakhound';
 export const NPM = 'https://www.npmjs.com/package/breakhound';
 export const AUTHOR_GH = 'https://github.com/kwy404';
 export const AUTHOR_IN = 'https://www.linkedin.com/in/alexandre-silva-173687256/';
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** Fills {name} placeholders. */
+export const fmt = (s, vars = {}) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+/** The folder of a language, with a trailing slash ('' for English). */
+export const dir = (lang) => (lang === 'en' ? '' : `${lang}/`);
 
-/** The guides, in reading order. Titles are short labels for navigation. */
+/** The guides, in reading order. */
 export const GUIDES = [
-  { slug: 'timezone-bugs-javascript', short: 'Time zone bugs', topic: 'time', file: 'G-01' },
-  { slug: 'unicode-surrogate-pair-bugs', short: 'Surrogate pairs', topic: 'unicode', file: 'G-02' },
-  { slug: 'negative-zero-javascript-bugs', short: 'Negative zero', topic: 'numbers', file: 'G-03' },
-  { slug: 'automated-testing-in-github-actions', short: 'GitHub Actions', topic: 'ci', file: 'G-04' },
+  { slug: 'timezone-bugs-javascript', topic: 'time', file: 'G-01' },
+  { slug: 'unicode-surrogate-pair-bugs', topic: 'unicode', file: 'G-02' },
+  { slug: 'negative-zero-javascript-bugs', topic: 'numbers', file: 'G-03' },
+  { slug: 'automated-testing-in-github-actions', topic: 'ci', file: 'G-04' },
 ];
 
 export const MORE = [
-  ['Monsoon', 'https://kwy404.github.io/monsoon/', 'Utility-first CSS with no build step'],
-  ['Voodoo.js', 'https://kwy404.github.io/Voodoo.js/', 'Reactive attributes for plain HTML'],
-  ['vueleap', 'https://kwy404.github.io/vueleap/', 'Vue 2 to Vue 3 migration'],
-  ['graphemely', 'https://kwy404.github.io/graphemely/', 'Grapheme aware string utilities'],
-  ['numberparrot', 'https://kwy404.github.io/numberparrot/', 'Parse localized numbers'],
-  ['edgegoat', 'https://kwy404.github.io/edgegoat/', 'Edge case inputs for JavaScript testing'],
-  ['cookieowl', 'https://kwy404.github.io/cookieowl/', 'Cookie consent for LGPD and GDPR'],
-  ['installkite', 'https://kwy404.github.io/installkite/', 'Make any website installable and offline capable'],
-  ['a11ymedic', 'https://kwy404.github.io/a11ymedic/', 'Accessibility checker with the exact fix'],
-  ['fontsketch', 'https://kwy404.github.io/fontsketch/', 'Turn your handwriting into a font'],
-  ['kastor', 'https://kwy404.github.io/kastor/', 'The TypeScript ORM for almost every database'],
+  ['Monsoon', 'https://kwy404.github.io/monsoon/'],
+  ['Voodoo.js', 'https://kwy404.github.io/Voodoo.js/'],
+  ['glyphfox', 'https://kwy404.github.io/glyphfox/'],
+  ['vueleap', 'https://kwy404.github.io/vueleap/'],
+  ['graphemely', 'https://kwy404.github.io/graphemely/'],
+  ['numberparrot', 'https://kwy404.github.io/numberparrot/'],
+  ['edgegoat', 'https://kwy404.github.io/edgegoat/'],
+  ['cookieowl', 'https://kwy404.github.io/cookieowl/'],
+  ['installkite', 'https://kwy404.github.io/installkite/'],
+  ['a11ymedic', 'https://kwy404.github.io/a11ymedic/'],
+  ['kastor', 'https://kwy404.github.io/kastor/'],
 ];
 
-const THEME_SNIPPET = `<script>(function(){try{var t=localStorage.getItem('voodoo:theme');if(t&&t.charAt(0)==='"')t=JSON.parse(t);var r=document.documentElement;if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);r.style.colorScheme=t}else{r.removeAttribute('data-theme')}}catch(e){}})();</script>`;
+// Applies the stored theme before the first paint. Voodoo's v-theme-toggle
+// stores the choice in localStorage under voodoo:theme.
+const THEME_SNIPPET = `<script>(function(){try{var t=localStorage.getItem('voodoo:theme');if(t&&t.charAt(0)==='"')t=JSON.parse(t);var r=document.documentElement;if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);r.style.colorScheme='only '+t}else{r.removeAttribute('data-theme')}}catch(e){}})();</script>`;
 
-/** The document head. */
-export function head(p) {
-  const url = SITE + (p.path || '');
+// Forced dark browsers (Opera GX, Chromium auto dark, Samsung Internet):
+// keep color-scheme at "only light" or "only dark" once the theme is known.
+const FORCE_SNIPPET = `<script>/*cs-force*/(function(){var r=document.documentElement,q=matchMedia('(prefers-color-scheme: light)');function t(){var a=r.getAttribute('data-theme');if(a==='light'||a==='dark')return a;return q.matches?'light':'dark'}function p(){var c='only '+t(),m=document.querySelectorAll('meta[name=color-scheme]'),i;if(r.style.colorScheme!==c)r.style.colorScheme=c;if(!m.length&&document.head){var n=document.createElement('meta');n.name='color-scheme';document.head.appendChild(n);m=[n]}for(i=0;i<m.length;i++)if(m[i].content!==c)m[i].content=c}var z=document.createElement('style');z.textContent=':root[data-theme=light],:root.light{color-scheme:only light!important}:root[data-theme=dark],:root.dark{color-scheme:only dark!important}';(document.head||r).appendChild(z);p();new MutationObserver(p).observe(r,{attributes:true,attributeFilter:['data-theme','style']});if(q.addEventListener)q.addEventListener('change',p);document.addEventListener('DOMContentLoaded',p)})();</script>`;
+
+// First visit to the English home page: follow the browser language once.
+const LANG_SNIPPET = `<script>(function(){try{var k='breakhound:lang',s=localStorage.getItem(k);if(s)return;var l=(navigator.languages&&navigator.languages[0]||navigator.language||'').toLowerCase().slice(0,2);localStorage.setItem(k,'en');if(l==='pt'||l==='es'||l==='ja')location.replace(l+'/'+location.hash)}catch(e){}})();</script>`;
+
+/** The document head. `p.path` is the page file inside a language folder. */
+export function head(p, t) {
+  const lang = t.lang;
+  const url = SITE + dir(lang) + (p.path || '');
+  const alts = p.noindex
+    ? ''
+    : `${LANGS.map((l) => `<link rel="alternate" hreflang="${HREFLANG[l]}" href="${SITE}${dir(l)}${p.path || ''}">`).join('\n')}\n<link rel="alternate" hreflang="x-default" href="${SITE}${p.path || ''}">\n`;
   const ld = p.jsonld ? `\n<script type="application/ld+json">\n${JSON.stringify(p.jsonld, null, 2)}\n</script>` : '';
+  const R = p.R;
+  const jaFonts = lang === 'ja' ? '&amp;family=Zen+Old+Mincho:wght@400;700&amp;family=Sawarabi+Gothic' : '';
   return `<!doctype html>
-<html lang="en">
-<head><script>/*cs-force*/(function(){var r=document.documentElement,q=matchMedia('(prefers-color-scheme: light)'),L={'colmeia-clara':1,papel:1};function t(){var s=r.getAttribute('data-site-theme');if(s)return L[s]?'light':'dark';var a=r.getAttribute('data-theme');if(a==='light'||a==='dark')return a;return q.matches?'light':'dark'}function p(){var c='only '+t(),m=document.querySelectorAll('meta[name=color-scheme]'),i;if(r.style.colorScheme!==c)r.style.colorScheme=c;if(!m.length&&document.head){var n=document.createElement('meta');n.name='color-scheme';document.head.appendChild(n);m=[n]}for(i=0;i<m.length;i++)if(m[i].content!==c)m[i].content=c}var z=document.createElement('style');z.textContent=':root[data-theme=light],:root.light{color-scheme:only light!important}:root[data-theme=dark],:root.dark{color-scheme:only dark!important}:root[data-site-theme=colmeia-clara],:root[data-site-theme=papel]{color-scheme:only light!important}';(document.head||r).appendChild(z);p();new MutationObserver(p).observe(r,{attributes:true,attributeFilter:['data-theme','data-site-theme','style']});if(q.addEventListener)q.addEventListener('change',p);document.addEventListener('DOMContentLoaded',p)})();</script>
+<html lang="${HREFLANG[lang]}" data-root="${R}" data-lang="${lang}">
+<head>${FORCE_SNIPPET}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-${THEME_SNIPPET}
-<script src="seasons.js"></script>
+${THEME_SNIPPET}${p.kind === 'home' && lang === 'en' ? `\n${LANG_SNIPPET}` : ''}
+<script src="${R}seasons.js"></script>
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.description)}">
 ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`}
-<meta name="author" content="Alexandre Kohler">
-<meta name="theme-color" content="#f8faff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d1220" media="(prefers-color-scheme: dark)">
+${alts}<meta name="author" content="Alexandre Kohler">
+<meta name="theme-color" content="#e6e1d5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141419" media="(prefers-color-scheme: dark)">
 <script>(function(){var r=document.documentElement,m=document.querySelectorAll('meta[name="theme-color"]'),c=[],d,l,i;for(i=0;i<m.length;i++){c.push(m[i].content);var q=m[i].media||"";if(/dark/.test(q))d=m[i].content;else if(/light/.test(q))l=m[i].content}function s(){var t=r.getAttribute("data-theme");for(var j=0;j<m.length;j++)m[j].content=t==="dark"&&d?d:t==="light"&&l?l:c[j]}s();new MutationObserver(s).observe(r,{attributes:true,attributeFilter:["data-theme"]})})();</script>
 <meta property="og:type" content="${p.ogType || 'website'}">
 <meta property="og:site_name" content="breakhound">
+<meta property="og:locale" content="${t.locale}">
+${LANGS.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternate" content="${p.locales[l]}">`).join('\n')}
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.description)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${SITE}og.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="breakhound: find bugs in any JavaScript library automatically">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(t.meta.ogAlt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(p.title)}">
 <meta name="twitter:description" content="${esc(p.description)}">
 <meta name="twitter:image" content="${SITE}og.png">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="twitter:image:alt" content="${esc(t.meta.ogAlt)}">
+<link rel="icon" href="${R}favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&amp;family=Libre+Caslon+Display&amp;family=Nanum+Pen+Script&amp;family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400${jaFonts}&amp;display=swap">
 <link rel="stylesheet" href="${MONSOON_CSS}">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="${R}site.css">
 <script src="${VOODOO_JS}" data-manual defer></script>
-<script type="module" src="site.js"></script>${p.kind === 'home' ? '\n<script type="module" src="demo.js"></script>' : ''}${ld}
+<script type="application/json" id="bh-i18n">${JSON.stringify(t.js).replace(/</g, '\\u003c')}</script>
+<script type="module" src="${R}site.js"></script>${p.kind === 'home' ? `\n<script type="module" src="${R}demo.js"></script>` : ''}${ld}
 </head>`;
 }
 
-const NAV = [
-  ['try', 'Try it', './#try'],
-  ['terminal', 'Terminal', './#terminal'],
-  ['cases', 'Case files', './#cases'],
-  ['ci', 'CI', './#ci'],
-  ['index', 'Guides', 'guides.html'],
-];
+/** The language menu: a disclosure button with a list of links. */
+function langMenu(p, t, all) {
+  const items = LANGS.map((l) => {
+    const href = `${p.R}${dir(l)}${p.path || ''}` || './';
+    const cur = l === t.lang;
+    return `<li><a href="${href}" hreflang="${HREFLANG[l]}" lang="${HREFLANG[l]}" data-lang-pick="${l}" class="bh-lang-item"${cur ? ' aria-current="true"' : ''}><span class="bh-lang-code">${l.toUpperCase()}</span><span class="bh-lang-name">${all[l].langName}</span>${cur ? icon('check', 'ic bh-lang-check') : ''}</a></li>`;
+  }).join('');
+  return `<div class="bh-lang" v-data="{ open: false }" @keydown.escape="open = false; $refs.lb.focus()" v-click-outside="open = false">
+  <button type="button" class="bh-iconbtn bh-lang-btn" v-ref="lb" :aria-expanded="open ? 'true' : 'false'" aria-expanded="false" aria-controls="bh-lang-list" aria-label="${esc(t.nav.languageAria)}" @click="open = !open">${icon('globe')}<span class="bh-lang-cur">${t.lang.toUpperCase()}</span>${icon('chevron', 'ic bh-chev')}</button>
+  <ul id="bh-lang-list" class="bh-lang-list" v-show="open" style="display:none" aria-label="${esc(t.nav.language)}">${items}</ul>
+</div>`;
+}
 
-/** The sticky top bar. `current` marks the active nav item. */
-export function topbar(current = '') {
-  const links = NAV.map(
-    ([key, label, href]) => `<a href="${href}" class="top-link"${key === current ? ' aria-current="page"' : ''}>${label}</a>`,
-  ).join('');
-  return `<a href="#main" class="skip-link">Skip to content</a>
-<header class="topbar" v-data="{ open: false }" @keydown.escape="open = false">
-  <div class="wrap topbar-in">
-    <a href="./" class="brand" aria-label="breakhound home"><img src="assets/mascot.svg" width="34" height="34" alt=""><span class="brand-name">breakhound</span><span class="brand-file">case files</span></a>
-    <nav id="topnav" class="topnav" :class="{ 'is-open': open }" aria-label="Main" @click="open = false">${links}</nav>
-    <div class="top-right">
-      <button type="button" class="search-btn" data-search-open v-hotkey="mod+k" aria-haspopup="dialog" aria-label="Search the site">${icon('search')}<span class="search-label">Search</span><kbd class="kbd kbd-sm">Ctrl K</kbd></button>
-      <a href="${GITHUB}" class="icon-btn" aria-label="breakhound on GitHub">${icon('github')}</a>
-      <button type="button" class="icon-btn theme-btn" v-theme-toggle aria-label="Switch theme" title="Light or dark theme">${icon('system', 'ic ti-system')}${icon('sun', 'ic ti-light')}${icon('moon', 'ic ti-dark')}</button>
-      <button type="button" class="icon-btn nav-btn" aria-controls="topnav" :aria-expanded="open ? 'true' : 'false'" aria-expanded="false" @click="open = !open" aria-label="Menu">${icon('menu')}</button>
+/** The sticky top bar. `p.nav` marks the active nav item. */
+export function topbar(p, t, all) {
+  const NAV = [
+    ['try', t.nav.try, './#try'],
+    ['terminal', t.nav.terminal, './#terminal'],
+    ['cases', t.nav.cases, './#cases'],
+    ['ci', t.nav.ci, './#ci'],
+    ['index', t.nav.guides, 'guides.html'],
+  ];
+  const links = NAV.map(([key, label, href]) => `<a href="${href}" class="bh-navlink"${key === p.nav ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  return `<a href="#main" class="bh-skip">${t.nav.skip}</a>
+<header class="bh-top" v-data="{ open: false }" @keydown.escape="open = false">
+  <div class="bh-wrap bh-top-in">
+    <a href="./" class="bh-brand" aria-label="${esc(t.nav.home)}">${artImg(p.R, 'sniff', 44, 40, '', 'bh-brand-img', false)}<span class="bh-brand-text"><span class="bh-brand-name">breakhound</span><span class="bh-brand-tag">${t.nav.brandTag}</span></span></a>
+    <nav id="bh-nav" class="bh-nav" :class="{ 'is-open': open }" aria-label="${esc(t.nav.main)}" @click="open = false">${links}</nav>
+    <div class="bh-top-right">
+      <button type="button" class="bh-searchbtn" data-search-open v-hotkey="mod+k" aria-haspopup="dialog" aria-label="${esc(t.nav.searchAria)}">${icon('search')}<span class="bh-search-label">${t.nav.search}</span><kbd class="bh-kbd">Ctrl K</kbd></button>
+      ${langMenu(p, t, all)}
+      <a href="${GITHUB}" class="bh-iconbtn bh-hide-xs" aria-label="${esc(t.nav.github)}">${icon('github')}</a>
+      <button type="button" class="bh-iconbtn bh-theme" v-theme-toggle aria-label="${esc(t.nav.theme)}" title="${esc(t.nav.theme)}">${icon('sun', 'ic bh-ti-light')}${icon('moon', 'ic bh-ti-dark')}</button>
+      <button type="button" class="bh-iconbtn bh-navbtn" aria-controls="bh-nav" :aria-expanded="open ? 'true' : 'false'" aria-expanded="false" @click="open = !open" aria-label="${esc(t.nav.menu)}">${icon('menu')}</button>
     </div>
   </div>
 </header>`;
 }
 
 /** The Ctrl K search dialog, filled by site.js from search.json. */
-export function searchDialog() {
-  return `<dialog id="search" class="modal modal-top search-dlg" aria-label="Search the site">
-  <div class="command-palette" v-data="{ q: '', sel: 0 }" @keydown.down.prevent="sel = Math.min(sel + 1, hits(q, S.ready).length - 1)" @keydown.up.prevent="sel = Math.max(sel - 1, 0)" @keydown.enter.prevent="go(q, sel)">
-    <label class="command-palette-search">${icon('search')}<input id="search-input" class="command-palette-input" v-model="q" @input="sel = 0" placeholder="Search cases, guides and oracles" autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="search-results"></label>
-    <div id="search-results" class="command-palette-list" role="listbox" aria-label="Results">
-      <p class="command-palette-heading" v-if="!q">Suggestions</p>
-      <a v-for="(r, i) in hits(q, S.ready)" :key="r.url" :href="r.url" class="command-palette-item" role="option" :aria-selected="i === sel ? 'true' : 'false'" @mouseenter="sel = i"><span class="hit-kind" v-text="r.kind"></span><span class="hit-text"><span class="hit-title" v-text="r.title"></span><span class="hit-sub" v-text="r.sub"></span></span></a>
-      <p class="command-palette-empty" v-if="q && !hits(q, S.ready).length">No case matches. Sniff is still searching.</p>
+export function searchDialog(t) {
+  const s = t.search;
+  return `<dialog id="search" class="bh-dialog" aria-label="${esc(t.nav.searchAria)}">
+  <div class="bh-palette" v-data="{ q: '', sel: 0 }" @keydown.down.prevent="sel = Math.min(sel + 1, hits(q, S.ready).length - 1)" @keydown.up.prevent="sel = Math.max(sel - 1, 0)" @keydown.enter.prevent="go(q, sel)">
+    <label class="bh-palette-search">${icon('search')}<input id="search-input" class="bh-palette-input" v-model="q" @input="sel = 0" placeholder="${esc(s.placeholder)}" autocomplete="off" spellcheck="false" aria-label="${esc(s.aria)}" aria-controls="search-results" role="combobox" aria-expanded="true" aria-autocomplete="list"></label>
+    <div id="search-results" class="bh-palette-list" role="listbox" aria-label="${esc(s.results)}">
+      <p class="bh-palette-heading" v-if="!q">${s.suggestions}</p>
+      <a v-for="(r, i) in hits(q, S.ready)" :key="r.url" :href="r.url" class="bh-palette-item" role="option" :aria-selected="i === sel ? 'true' : 'false'" @mouseenter="sel = i"><span class="bh-hit-kind" v-text="r.kindLabel"></span><span class="bh-hit-text"><span class="bh-hit-title" v-text="r.title"></span><span class="bh-hit-sub" v-text="r.sub"></span></span></a>
+      <p class="bh-palette-empty" v-if="q && !hits(q, S.ready).length">${s.empty}</p>
     </div>
-    <div class="command-palette-footer"><span><kbd class="kbd kbd-xs">Enter</kbd> open</span><span><kbd class="kbd kbd-xs">Esc</kbd> close</span></div>
+    <div class="bh-palette-foot"><span><kbd class="bh-kbd">Enter</kbd> ${s.open}</span><span><kbd class="bh-kbd">Esc</kbd> ${s.close}</span></div>
   </div>
-  <form method="dialog" class="modal-backdrop"><button aria-label="Close search">Close</button></form>
+  <form method="dialog" class="bh-dialog-backdrop"><button aria-label="${esc(s.closeAria)}">${s.closeLabel}</button></form>
 </dialog>`;
 }
 
 /** The footer, the same on every page. */
-export function footer() {
-  const guides = GUIDES.map((g) => `<li><a href="${g.slug}.html">${g.short}</a></li>`).join('');
-  const more = MORE.map(([n, u, d]) => `<li><a href="${u}">${n}</a><small>${d}</small></li>`).join('');
-  return `<footer class="site-foot">
-  <div class="wrap">
-    <div class="foot-grid">
-      <div class="foot-about">
-        <a href="./" class="brand"><img src="assets/mascot.svg" width="40" height="40" alt="" loading="lazy"><span class="brand-name">breakhound</span></a>
-        <p>Point it at any JavaScript package. Sniff reads the types, attacks every function with edge cases and files a report with a reproduction and a Vitest test for each bug.</p>
-        <p class="foot-links"><a href="${GITHUB}">${icon('github')}GitHub</a><a href="${NPM}">${icon('npm')}npm</a><a href="${GITHUB}/blob/main/CHANGELOG.md">${icon('book')}Changelog</a></p>
+export function footer(p, t, guideMetas) {
+  const f = t.foot;
+  const guides = GUIDES.map((g) => `<li><a href="${g.slug}.html">${esc(guideMetas[g.slug].crumb)}</a></li>`).join('');
+  const more = MORE.map(([n, u]) => `<li><a href="${u}">${n}</a><small>${t.more[n]}</small></li>`).join('');
+  const links = f.links.map(([label, href]) => `<li><a href="${href}">${label}</a></li>`).join('');
+  return `<footer class="bh-foot">
+  <div class="bh-wrap">
+    <div class="bh-foot-grid">
+      <div class="bh-foot-about">
+        <a href="./" class="bh-brand">${artImg(p.R, 'sniff', 52, 48, '', 'bh-brand-img')}<span class="bh-brand-name">breakhound</span></a>
+        <p>${f.about}</p>
+        <p class="bh-foot-links"><a href="${GITHUB}">${icon('github')}GitHub</a><a href="${NPM}">${icon('npm')}npm</a><a href="${GITHUB}/blob/main/CHANGELOG.md">${icon('book')}${f.changelog}</a></p>
       </div>
-      <nav aria-labelledby="f-cases"><h2 id="f-cases" class="foot-title">Case files</h2><ul>
-        <li><a href="./#try">Paste and see</a></li><li><a href="./#terminal">Live terminal</a></li><li><a href="./#cases">The eight oracles</a></li><li><a href="./#board">Evidence board</a></li><li><a href="./#ci">CI job summary</a></li><li><a href="guides.html">Case index</a></li><li><a href="./#faq">FAQ</a></li>
-      </ul></nav>
-      <nav aria-labelledby="f-guides"><h2 id="f-guides" class="foot-title">Guides</h2><ul>${guides}</ul></nav>
-      <nav aria-labelledby="f-more"><h2 id="f-more" class="foot-title">More from kwy404</h2><ul class="foot-more">${more}</ul></nav>
+      <nav aria-labelledby="f-proc"><h2 id="f-proc" class="bh-foot-title">${f.proceedings}</h2><ul>${links}</ul></nav>
+      <nav aria-labelledby="f-guides"><h2 id="f-guides" class="bh-foot-title">${f.guides}</h2><ul>${guides}</ul></nav>
+      <nav aria-labelledby="f-more"><h2 id="f-more" class="bh-foot-title">${f.more}</h2><ul class="bh-foot-more">${more}</ul></nav>
     </div>
-    <div class="foot-bottom">
-      <p>Made by <a href="${AUTHOR_GH}" rel="me noopener">Alexandre Kohler</a><a href="${AUTHOR_GH}" class="foot-ic" rel="me noopener" aria-label="Alexandre Kohler on GitHub">${icon('github')}</a><a href="${AUTHOR_IN}" class="foot-ic" rel="me noopener" aria-label="Alexandre Kohler on LinkedIn">${icon('linkedin')}</a></p>
-      <p>Built with <a href="https://kwy404.github.io/monsoon/">Monsoon</a>. Interactive parts built with <a href="https://kwy404.github.io/Voodoo.js/">Voodoo.js</a>. MIT licensed.</p>
+    <div class="bh-foot-bottom">
+      <p>${f.madeBy} <a href="${AUTHOR_GH}" rel="me noopener">Alexandre Kohler</a><a href="${AUTHOR_GH}" class="bh-foot-ic" rel="me noopener" aria-label="${esc(f.authorGh)}">${icon('github')}</a><a href="${AUTHOR_IN}" class="bh-foot-ic" rel="me noopener" aria-label="${esc(f.authorIn)}">${icon('linkedin')}</a></p>
+      <p>${f.builtWith}</p>
     </div>
   </div>
 </footer>`;
 }
 
 /** Wraps a page body with the shared chrome. */
-export function page(p, body) {
-  return `${head(p)}
-<body class="antialiased bg-background text-foreground page-${p.kind}">
+export function page(p, t, all, guideMetas, body) {
+  return `${head(p, t)}
+<body class="bh-body page-${p.kind}">
 ${sprite()}
-${topbar(p.nav)}
+${topbar(p, t, all)}
 <main id="main">
 ${body}
 </main>
-${footer()}
-${searchDialog()}
+${footer(p, t, guideMetas)}
+${searchDialog(t)}
 </body>
 </html>
 `;

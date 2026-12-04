@@ -1,0 +1,223 @@
+<!--meta
+{
+  "slug": "automated-testing-in-github-actions",
+  "title": "GitHub Actions で breakhound を実行する | breakhound",
+  "description": "新しいバグでプルリクエストを失敗させるワークフロー。アノテーション、ジョブサマリー、再現可能なシードにも対応します。",
+  "h1": "GitHub Actions で breakhound を実行する",
+  "crumb": "GitHub Actions",
+  "lead": "JavaScript ライブラリのクラッシュ、タイムゾーンのバグ、Unicode 処理の不具合を見つけるプルリクエストのチェックは、10行ほどの YAML で用意できます。ワークフロー、報告される内容、実行を再現可能に保つ方法を紹介します。",
+  "readTime": "読了目安 3分",
+  "related": [
+    "timezone-bugs-javascript",
+    "unicode-surrogate-pair-bugs",
+    "negative-zero-javascript-bugs"
+  ],
+  "faq": [
+    {
+      "q": "GitHub Actions のジョブを、検出結果があったときに失敗させるにはどうすればよいですか?",
+      "a": "<p><code>--fail-on high</code>(または <code>medium</code>、<code>low</code>、<code>info</code>)を渡します。その重大度以上の検出結果があると、コマンドは終了コード1で終了します。</p>"
+    },
+    {
+      "q": "ジョブサマリーはどこから来ますか?",
+      "a": "<p>GitHub Actions 上では、breakhound は <code>GITHUB_STEP_SUMMARY</code> にマークダウンのレポートを自動的に追記し、アノテーションも出力します。有効化の操作は不要です。</p>"
+    },
+    {
+      "q": "なぜ npm ci --ignore-scripts を使うのですか?",
+      "a": "<p><code>npm ci</code> はロックファイルの内容どおりにインストールし、<code>--ignore-scripts</code> は依存パッケージのライフサイクルスクリプトをスキップします。breakhound も、npm パッケージを <code>--ignore-scripts</code> 付きでインストールします。</p>"
+    },
+    {
+      "q": "同じコミットなら、毎回同じ検出結果になりますか?",
+      "a": "<p>それがシード指定の目的です。既定のシードは42で、<code>--seed</code> で別の値を指定できます。失敗をローカルで再現できるように、その値を記録しておいてください。</p>"
+    },
+    {
+      "q": "先にプロパティやファズターゲットを書く必要はありますか?",
+      "a": "<p>いいえ。breakhound はエクスポートされた各関数の型を読み取り、入力を自分で生成して、組み込みのルールで結果を検査するため、初回の実行にセットアップは不要です。</p>"
+    }
+  ],
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "GitHub Actions で breakhound を実行する",
+        "description": "新しいバグでプルリクエストを失敗させるワークフロー。アノテーション、ジョブサマリー、再現可能なシードにも対応します。",
+        "url": "https://kwy404.github.io/breakhound/ja/automated-testing-in-github-actions.html",
+        "mainEntityOfPage": "https://kwy404.github.io/breakhound/ja/automated-testing-in-github-actions.html",
+        "image": "https://kwy404.github.io/breakhound/og.png",
+        "datePublished": "2026-10-12",
+        "dateModified": "2026-10-12",
+        "inLanguage": "ja",
+        "proficiencyLevel": "Intermediate",
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "breakhound",
+          "url": "https://kwy404.github.io/breakhound/ja/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "GitHub Actions のジョブを、検出結果があったときに失敗させるにはどうすればよいですか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "--fail-on high(または medium、low、info)を渡します。その重大度以上の検出結果があると、コマンドは終了コード1で終了します。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "ジョブサマリーはどこから来ますか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "GitHub Actions 上では、breakhound は GITHUB_STEP_SUMMARY にマークダウンのレポートを自動的に追記し、アノテーションも出力します。有効化の操作は不要です。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "なぜ npm ci --ignore-scripts を使うのですか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "npm ci はロックファイルの内容どおりにインストールし、--ignore-scripts は依存パッケージのライフサイクルスクリプトをスキップします。breakhound も、npm パッケージを --ignore-scripts 付きでインストールします。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "同じコミットなら、毎回同じ検出結果になりますか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "それがシード指定の目的です。既定のシードは42で、--seed で別の値を指定できます。失敗をローカルで再現できるように、その値を記録しておいてください。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "先にプロパティやファズターゲットを書く必要はありますか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "いいえ。breakhound はエクスポートされた各関数の型を読み取り、入力を自分で生成して、組み込みのルールで結果を検査するため、初回の実行にセットアップは不要です。"
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "breakhound",
+            "item": "https://kwy404.github.io/breakhound/ja/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "ガイド",
+            "item": "https://kwy404.github.io/breakhound/ja/guides.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "GitHub Actions",
+            "item": "https://kwy404.github.io/breakhound/ja/automated-testing-in-github-actions.html"
+          }
+        ]
+      }
+    ]
+  }
+}
+-->
+<section id="why"><h2>CIにバグ探しを追加する理由</h2>
+<p>ユニットテストが確認できるのは、誰かが思いついたケースだけです。型駆動のチェックなら残りをカバーできます。<code>npx breakhound</code> は TypeScript の型定義を読み取り、すべての引数に対して入力を生成し(タイムゾーン、夏時間の境界、絵文字、孤立サロゲート、<code>-0</code>、<code>NaN</code>、空文字列を含みます)、結果の不変条件を検査します。CIで実行すれば、リグレッションは混入したプルリクエストの時点で見つかり、半年後のバグ報告で発覚することはありません。チェックの仕組みについては、ホームページの<a href="./#cases">8つのケースファイル</a>を参照してください。</p>
+</section>
+<section id="naive-workflow"><h2>最初に書きがちなワークフロー</h2>
+<p>最初の試みには、たいてい2つの問題があります。<code>npm install</code> はすべての依存パッケージのライフサイクルスクリプトを実行しますし、<code>|| true</code> が終了コードを握りつぶすため、何が見つかってもジョブは成功になります。絶対に失敗しないチェックは飾りにすぎません。</p>
+<pre data-kind="editor" data-numbered data-lang="yaml" data-title=".github/workflows/breakhound.yml" data-bad="10">
+name: breakhound
+on: [push, pull_request]
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+      - run: npm install
+      - run: npx breakhound . || true
+</pre>
+</section>
+<section id="correct-workflow"><h2>本物のバグで失敗するワークフロー</h2>
+<p>インストールには <code>npm ci --ignore-scripts</code> を使うと、インストールスクリプトを実行せずに再現性のある依存ツリーが得られます。そのうえで <code>--fail-on</code> で重大度による判定を行います。その重大度以上の検出があるとプロセスは終了コード1で終了し、ジョブが失敗します。</p>
+<pre data-kind="editor" data-numbered data-lang="yaml" data-title=".github/workflows/breakhound.yml" data-ok="16">
+name: breakhound
+on:
+  push:
+  pull_request:
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npx breakhound . --fail-on high
+</pre>
+<p>まずは <code>--fail-on high</code>(孤立サロゲート、クラッシュ、タイムゾーン依存)から始め、既存の課題を片付けたら <code>medium</code> に引き締めてください。パッケージのエントリポイントがビルド成果物の場合は、宣言ファイルとコードが存在するように、breakhound のステップより前にビルドステップを追加してください。</p>
+<div class="callout"><p>breakhound は解析対象のコードを実行します。自分のリポジトリなら問題ありません。フォークからのプルリクエストでは、上記のように権限を最小限にし、ジョブにシークレットを渡さず、<code>pull_request_target</code> を使わないでください。</p></div>
+</section>
+<section id="annotations"><h2>アノテーションとジョブサマリー</h2>
+<p><code>GITHUB_ACTIONS=true</code> を検知すると、breakhound はワークフローアノテーション(<code>::error</code> など)を出力して、検出結果を実行ページに表示します。また、<code>GITHUB_STEP_SUMMARY</code> が指すファイルにマークダウンのレポートを追記します。追加のステップも設定も不要で、ジョブページに読みやすいサマリーが表示されます。ログのヘッダーとサマリー行は次のようになります。</p>
+<pre data-kind="output" data-lang="text" data-title="Terminal output">
+breakhound v0.1.0  buggy-lib@1.0.0 (local)
+23 functions analyzed, 1 skipped | 4444 calls | 6 time zones | seed 42 | 6.8s
+
+HIGH (5)
+  [lone-surrogate-output] truncate returns a string with a lone surrogate (confidence high)
+    truncate('\u{1F600}', 1)  -&gt; '\ud83d'
+
+Summary: 5 high, 5 medium, 0 low, 2 info
+</pre>
+</section>
+<section id="artifacts"><h2>証拠を残す: JSON、JSONL、アーティファクト</h2>
+<p>再現スクリプトと Vitest のテストがワンクリックで取り出せると、赤いチェックはもっと役に立ちます。<code>--json --output report.json</code> で完全なレポートをファイルに書き出し、<code>--log</code> で JSON Lines 形式の実行ログを書き出します(環境変数 <code>BREAKHOUND_LOG</code> でも指定できます)。どちらも <code>actions/upload-artifact</code> でアップロードします。<code>--no-save</code> を指定しない限り、breakhound は <code>.breakhound/last-run.jsonl</code> と <code>.breakhound/report.json</code> も既定で保存します。</p>
+<pre data-kind="editor" data-numbered data-lang="yaml" data-title="Steps added after install">
+      - run: npx breakhound . --fail-on high --log run.jsonl
+      - run: npx breakhound . --json --output report.json
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: breakhound-report
+          path: |
+            report.json
+            run.jsonl
+</pre>
+<p><code>if: always()</code> の指定は重要です。これがないと、ゲートのステップが失敗した時点で後続のステップがスキップされてしまい、ファイルが一番必要なときに手元に残りません。</p>
+</section>
+<section id="baseline"><h2>新しいバグだけで失敗させる</h2>
+<p>古いライブラリには、今週中には誰も直せない検出結果がすでにあるかもしれません。main ブランチでレポートを保存し、それを <code>--baseline</code> に渡してください。breakhound は、そのレポート以降に新しく出た検出結果と修正された検出結果を一覧にし、<code>--fail-on</code> は新しいものだけを数えます。これでジョブは既存の課題ではなく、リグレッションで失敗するようになります。</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound . --json --output baseline.json
+npx breakhound . --baseline baseline.json --fail-on high
+</pre>
+<p>同じフラグで、パッケージの公開済みの2つのバージョンを比較することもできます。<code>my-lib@1</code> のレポートを保存してから、<code>npx breakhound my-lib@2 --baseline my-lib-1.json</code> を実行してください。手元のマシンでは、<code>--baseline last</code> を指定すると、<code>.breakhound/report.json</code> に保存された前回の実行結果と比較します。</p>
+</section>
+<section id="seeds"><h2>シードと再現性</h2>
+<p>入力の生成はシード付きです。既定のシードは42なので、同じコミットで2回実行すると同じ入力が探索されます。プルリクエストではこれが望ましい動作で、再実行しても失敗が消えることはありません。時間をかけてカバレッジを広げるには、<code>--seed ${{ github.run_number }}</code> のように別のシードを渡すスケジュール実行のワークフローを用意し、ログのヘッダーに表示されたシードを使ってローカルで再実行します。</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound . --seed 1337 --max-calls 50000 --fail-on high
+</pre>
+<p>ノイズの多い実行は <code>--only</code>、<code>--exclude</code>、<code>--rules</code> で絞り込め、<code>--max-calls</code> と <code>--timeout</code> で上限を設けられます。関連記事として、複数の <code>TZ</code> の値で実行して検証している<a href="timezone-bugs-javascript.html">JavaScript のタイムゾーンバグ</a>と、<a href="negative-zero-javascript-bugs.html">負のゼロのバグ</a>もご覧ください。フラグの全一覧は<a href="./">ホームページ</a>にあります。</p>
+</section>

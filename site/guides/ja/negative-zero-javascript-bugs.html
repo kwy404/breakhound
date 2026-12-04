@@ -1,0 +1,204 @@
+<!--meta
+{
+  "slug": "negative-zero-javascript-bugs",
+  "title": "負のゼロとマイナス記号の消失 | breakhound",
+  "description": "-0 と Math.trunc が -1 から 0 の間の値のマイナス記号を落とす仕組みと、その見つけ方を解説します。",
+  "h1": "負のゼロとマイナス記号の消失",
+  "crumb": "負のゼロ",
+  "lead": "JavaScript にはゼロが2つあり、その違いは ===、String()、JSON では見えません。-0 が数値のフォーマットを壊す仕組み、pdf.js のバグが起きた経緯、テストを1行も書かずに見つける方法を紹介します。",
+  "readTime": "読了目安 3分",
+  "related": [
+    "timezone-bugs-javascript",
+    "unicode-surrogate-pair-bugs",
+    "automated-testing-in-github-actions"
+  ],
+  "faq": [
+    {
+      "q": "JavaScript で -0 === 0 は true ですか?",
+      "a": "<p>はい。厳密等価でも緩い等価でも、2つのゼロは等しいと扱われます。区別が必要なときは <code>Object.is(x, -0)</code> を使ってください。</p>"
+    },
+    {
+      "q": "なぜ Math.trunc(-0.5) は -0 を返すのですか?",
+      "a": "<p>切り捨ては入力の符号を保ち、結果の大きさがゼロになるため、負のゼロになります。これを出力すると <code>\"0\"</code> になり、マイナス記号が失われます。</p>"
+    },
+    {
+      "q": "toFixed は小さな負の数の符号を保ちますか?",
+      "a": "<p>値によります。<code>(-0.4).toFixed(0)</code> は <code>\"-0\"</code> を返しますが、<code>(-0).toFixed(0)</code> は <code>\"0\"</code> を返します。この2つが同じ動作をすると思い込まないでください。</p>"
+    },
+    {
+      "q": "-0 を 0 に変換するにはどうすればよいですか?",
+      "a": "<p>ゼロを足します。<code>-0 + 0</code> は <code>0</code> です。最近接偶数への丸めでは、符号の異なるゼロを足すと正のゼロになります。</p>"
+    },
+    {
+      "q": "テストのないコードでも、breakhound は負のゼロのバグを見つけられますか?",
+      "a": "<p>はい。TypeScript の型(<code>.d.ts</code>)を読み取って各引数に何を生成するかを決め、<code>negative-zero-sign</code> オラクルを実行します。パッケージまたはローカルのパスに対して <code>npx breakhound ./my-lib</code> を実行してください。</p>"
+    }
+  ],
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "負のゼロとマイナス記号の消失",
+        "description": "-0 と Math.trunc が -1 から 0 の間の値のマイナス記号を落とす仕組みと、その見つけ方を解説します。",
+        "url": "https://kwy404.github.io/breakhound/ja/negative-zero-javascript-bugs.html",
+        "mainEntityOfPage": "https://kwy404.github.io/breakhound/ja/negative-zero-javascript-bugs.html",
+        "image": "https://kwy404.github.io/breakhound/og.png",
+        "datePublished": "2026-10-12",
+        "dateModified": "2026-10-12",
+        "inLanguage": "ja",
+        "proficiencyLevel": "Intermediate",
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "breakhound",
+          "url": "https://kwy404.github.io/breakhound/ja/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "JavaScript で -0 === 0 は true ですか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "はい。厳密等価でも緩い等価でも、2つのゼロは等しいと扱われます。区別が必要なときは Object.is(x, -0) を使ってください。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "なぜ Math.trunc(-0.5) は -0 を返すのですか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "切り捨ては入力の符号を保ち、結果の大きさがゼロになるため、負のゼロになります。これを出力すると \"0\" になり、マイナス記号が失われます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "toFixed は小さな負の数の符号を保ちますか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "値によります。(-0.4).toFixed(0) は \"-0\" を返しますが、(-0).toFixed(0) は \"0\" を返します。この2つが同じ動作をすると思い込まないでください。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "-0 を 0 に変換するにはどうすればよいですか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "ゼロを足します。-0 + 0 は 0 です。最近接偶数への丸めでは、符号の異なるゼロを足すと正のゼロになります。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "テストのないコードでも、breakhound は負のゼロのバグを見つけられますか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "はい。TypeScript の型(.d.ts)を読み取って各引数に何を生成するかを決め、negative-zero-sign オラクルを実行します。パッケージまたはローカルのパスに対して npx breakhound ./my-lib を実行してください。"
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "breakhound",
+            "item": "https://kwy404.github.io/breakhound/ja/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "ガイド",
+            "item": "https://kwy404.github.io/breakhound/ja/guides.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "負のゼロ",
+            "item": "https://kwy404.github.io/breakhound/ja/negative-zero-javascript-bugs.html"
+          }
+        ]
+      }
+    ]
+  }
+}
+-->
+<section id="two-zeros"><h2>JavaScript にはゼロが2つある</h2>
+<p>IEEE 754 の浮動小数点数には符号ビットがあるため、<code>0</code> と <code>-0</code> は等しいと比較される別々の値です。<code>-0 === 0</code> は <code>true</code> で、<code>String(-0)</code>、テンプレートリテラル、<code>JSON.stringify(-0)</code> はどれも <code>"0"</code> を返します。符号を観測できる経路はごくわずかです。<code>Object.is(-0, 0)</code> は <code>false</code>、<code>1 / -0</code> は <code>-Infinity</code>、<code>Math.sign(-0)</code> は <code>-0</code> を返します。</p>
+<p>負のゼロは珍しいものではありません。負の数をゼロ方向に丸めたり切り捨てたりすると必ず現れます。<code>Math.trunc(-0.5)</code>、<code>Math.round(-0.4)</code>、<code>Math.ceil(-0.2)</code>、<code>-1 * 0</code> はいずれも <code>-0</code> を返します。ユーザーが入力した数値を計算するライブラリなら、いずれ必ず遭遇します。</p>
+</section>
+<section id="where-it-bites"><h2>-0 が実際に問題になる場面</h2>
+<p><code>-0</code> は <code>"0"</code> と表示されるため、問題の原因はゼロそのものであることはまれです。ゼロが作られる<em>前</em>に符号の情報が消えてしまうことが原因です。実際の報告の大半は次の3か所で起きています。</p>
+<ul>
+<li><strong>Math.trunc とその仲間。</strong>数値を整数部と小数部に分けるときに <code>Math.trunc</code> を使うと、開区間 (-1, 0) のすべての値で整数部が <code>-0</code> になります。その整数部を文字列にした時点で、マイナス記号は消えます。</li>
+<li><strong>toFixed。</strong><code>(-0.4).toFixed(0)</code> は <code>"-0"</code> を返しますが、<code>(-0).toFixed(0)</code> は <code>"0"</code> を返します。同じに見える2つの入力から異なる文字列が生成され、結果を後処理するコード("-0" を取り除く、再びパースするなど)の動作に一貫性がなくなります。</li>
+<li><strong>等価性の判定。</strong><code>Object.is</code> は2つのゼロを別物として扱いますが、<code>===</code> は同じとして扱います。<code>expect(x).toBe(0)</code> のようなテストのアサーションは、<code>toBe</code> が <code>Object.is</code> を使うため <code>-0</code> で失敗します。</li>
+</ul>
+</section>
+<section id="naive-code"><h2>符号を失う素朴なコード</h2>
+<p>固定小数点フォーマッタは典型的な例です。数値を分割し、小数部を整形して、最後に結合します。正の入力と -1 以下の数ではすべて正しく動くので、コードレビューも手書きのテストも通ってしまいます。</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="format.ts" data-bad="2">
+export function formatFixed(n: number): string {
+  const whole = Math.trunc(n);
+  const frac = Math.round(Math.abs(n - whole) * 100);
+  return `${whole}.${String(frac).padStart(2, '0')}`;
+}
+
+formatFixed(-1.5); // '-1.50'
+formatFixed(-0.5); // '0.50'  (the minus sign is gone)
+</pre>
+<p><code>-0.5</code> に対して <code>Math.trunc</code> は <code>-0</code> を返し、テンプレートリテラルはそれを <code>0</code> と出力するため、マイナスの残高、気温、差分がプラスとして表示されます。出力の形式は正しく、例外も投げられないので、ログからこの問題に気づくことはできません。</p>
+</section>
+<section id="pdfjs"><h2>実際の事例: pdf.js のプルリクエスト 22017</h2>
+<p>これは仮定の話ではありません。修正 <a href="https://github.com/mozilla/pdf.js/pull/22017">mozilla/pdf.js#22017</a> は、-1 より大きい負の値が符号を失うコードパスを直したもので、上のフォーマッタと同じ形のバグでした。この種のバグが何年も残るのは、失敗する入力が数直線上のごく狭い範囲にあり、テストに入力する人がほとんどいないからです。-1 から 0 の間の値をあえて試すジェネレーターなら、数秒で見つけられます。</p>
+</section>
+<section id="fix"><h2>修正方法</h2>
+<p>符号を丸めてしまう可能性のある処理を行う前に、元の入力から符号を明示的に決めてください。絶対値で処理し、最後に符号を戻します。</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="format.ts" data-ok="2">
+export function formatFixed(n: number): string {
+  const sign = n &lt; 0 ? '-' : '';
+  const abs = Math.abs(n);
+  const whole = Math.trunc(abs);
+  const frac = Math.round((abs - whole) * 100);
+  return `${sign}${whole}.${String(frac).padStart(2, '0')}`;
+}
+</pre>
+<p>2つのゼロを本当に区別する必要があるときは、<code>x === -0</code> ではなく <code>Object.is(x, -0)</code> を使ってください。区別をなくして正規化したい場合は、<code>x + 0</code> で <code>-0</code> が <code>0</code> になります。API がどちらの動作を保証するのかを決め、ドキュメントに書いておきましょう。</p>
+<div class="callout"><p>経験則: すでに切り捨てや丸めを行った値から、結果の符号を導き出してはいけません。符号は入力から読み取ってください。</p></div>
+</section>
+<section id="breakhound"><h2>breakhound で自動的に見つける</h2>
+<p><code>negative-zero-sign</code> オラクルは、-1 から 0 の間の値が出力でマイナス記号を失う関数を探します。入力ジェネレーターには、edgegoat パッケージの <code>-0</code> などのエッジケースがすでに含まれているため、自分で何かを書く必要はありません。全体的なアプローチは、breakhound がバグを自動的に見つける仕組みを参照してください。</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound ./my-lib --rules negative-zero-sign --plain
+</pre>
+<pre data-kind="output" data-lang="text" data-title="Terminal output">
+MEDIUM (1)
+  [negative-zero-sign] formatFixed drops the minus sign of numbers between -1 and 0 (confidence medium)
+    formatFixed(-0.5)  -&gt; '0.50'
+    formatFixed(0.5)  -&gt; '0.50'
+    formatFixed(-1.5)  -&gt; '-1.50'
+</pre>
+<p>すべての検出結果には、最小限の再現スクリプトと、そのまま貼り付けられる Vitest のテストが付いてきます。そのため、修正のためのリグレッションテストが最初から用意されています。</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="format.test.ts">
+import { expect, test } from 'vitest';
+import { formatFixed } from 'buggy-lib';
+
+test("formatFixed keeps the sign of -0.5", () =&gt; {
+  expect(formatFixed(-0.5)).not.toBe(formatFixed(0.5));
+});
+</pre>
+<p>再発を防ぐには、同じコマンドをすべてのプルリクエストで実行してください。ワークフローは <a href="automated-testing-in-github-actions.html">GitHub Actions のガイド</a>で紹介していて、ラウンドトリップテストでは、これと関連するサイレントなデータ損失を扱っています。オラクルの全一覧は<a href="./">ホームページ</a>に戻って確認してください。</p>
+</section>

@@ -1,0 +1,90 @@
+{
+  "timezone-bugs-javascript": {
+    "why-timezone-bugs-happen": [
+      "def",
+      "インスタントと壁時計時刻",
+      "<code>Date</code> は1つの瞬間を表します。年、月、時は、タイムゾーンを決めて初めて存在します。"
+    ],
+    "utc-vs-local-getters": [
+      "ev",
+      "根拠",
+      "<a href=\"https://github.com/github/relative-time-element/pull/384\">github/relative-time-element#384</a> で修正されました。年のチェックが、表示用のタイムゾーンではなくUTCを使っていました。"
+    ],
+    "dates-before-1970": [
+      "case",
+      "ケース02",
+      "タイムゾーン依存。<a href=\"./#case-timezone-dependent\">記録されたケース</a>では、<code>yearLabel(0)</code> が4つのタイムゾーンで1969を返すことを検出しています。"
+    ],
+    "how-breakhound-catches-it": [
+      "cmd",
+      "ゾーンを指定する",
+      "<code>--zones UTC,Asia/Tokyo</code> で、既定の6つのタイムゾーンを置き換えられます。先頭のものが基準になります。"
+    ]
+  },
+  "unicode-surrogate-pair-bugs": {
+    "what-is-a-surrogate-pair": [
+      "def",
+      "コードユニット",
+      "JavaScript の文字列の16ビット1つ分のスロットです。<code>length</code> が数えるのは文字ではなく、これです。"
+    ],
+    "real-bugs": [
+      "ev",
+      "根拠",
+      "<a href=\"https://github.com/google/budoux/pull/1411\">google/budoux#1411</a> と <a href=\"https://github.com/microsoft/vscode-js-debug/pull/2423\">microsoft/vscode-js-debug#2423</a> で修正されました。"
+    ],
+    "how-to-fix-it": [
+      "ev",
+      "書記素",
+      "ユーザーが知覚する文字で切るには、<a href=\"https://kwy404.github.io/graphemely/\">graphemely</a> または <code>Intl.Segmenter</code> で書記素単位に切ります。"
+    ],
+    "how-breakhound-catches-it": [
+      "case",
+      "ケース01",
+      "分断された絵文字。<a href=\"./#case-lone-surrogate-output\">記録されたケース</a>に、正確な入力と生成されたテストがあります。"
+    ]
+  },
+  "negative-zero-javascript-bugs": {
+    "two-zeros": [
+      "def",
+      "符号付きゼロ",
+      "<code>Object.is(-0, 0)</code> は false ですが、<code>-0 === 0</code> は true で、<code>String(-0)</code> は \"0\" です。"
+    ],
+    "pdfjs": [
+      "ev",
+      "根拠",
+      "<a href=\"https://github.com/mozilla/pdf.js/pull/22017\">mozilla/pdf.js#22017</a> で修正されました。-1 より大きい負の数がマイナス記号を失っていました。"
+    ],
+    "breakhound": [
+      "case",
+      "ケース07",
+      "マイナス記号の消失。<a href=\"./#case-negative-zero-sign\">記録されたケース</a>と、生成されたテストです。"
+    ]
+  },
+  "automated-testing-in-github-actions": {
+    "why": [
+      "def",
+      "ゲート",
+      "ルール違反があるとビルドを失敗させるCIのステップ。バグが main に届くのを防ぎます。"
+    ],
+    "correct-workflow": [
+      "cmd",
+      "1ステップで十分",
+      "<code>npm ci --ignore-scripts</code> の後に <code>npx breakhound . --fail-on high</code> を実行します。"
+    ],
+    "annotations": [
+      "case",
+      "実物を見る",
+      "ホームページの<a href=\"./#ci\">ジョブサマリーのモック</a>は、フィクスチャから得た実際の出力です。"
+    ],
+    "baseline": [
+      "cmd",
+      "リグレッションだけ",
+      "<code>--baseline baseline.json --fail-on high</code> は、古い検出結果ではなく新しい検出結果で失敗します。"
+    ],
+    "seeds": [
+      "def",
+      "再現性",
+      "固定のシードと呼び出し回数の上限により、同じコミットはどのランナーでも同じバグを見つけます。"
+    ]
+  }
+}

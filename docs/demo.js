@@ -1,16 +1,24 @@
-// The paste and see demo on the home page. The two editors hold an old and a
-// new version of one function; every edit reruns the comparison in a worker
-// (demo-worker.js) on the edge case pools in assets/edge-values.json, which
-// the site build takes from the breakhound library itself.
+// The cross examination demo on the home page. The two editors hold an old
+// and a new version of one function; every edit reruns the comparison in a
+// worker (demo-worker.js) on the edge case pools in assets/edge-values.json,
+// which the site build takes from the breakhound library itself. Strings come
+// from the page language (site/i18n/<lang>.json, key js.demo).
 
 const root = document.querySelector('[data-demo]');
 if (root) {
   const $ = (s) => root.querySelector(s);
+  const J = JSON.parse(document.getElementById('bh-i18n')?.textContent || '{}');
+  const D = J.demo || {};
+  const ROOT = document.documentElement.dataset.root || '';
+  const LOCALE = document.documentElement.lang || 'en';
+  const fmt = (s, v = {}) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m));
+  const num = (n) => n.toLocaleString(LOCALE);
   const oldEd = $('#demo-old');
   const newEd = $('#demo-new');
   const out = $('[data-demo-out]');
   const panel = $('.demo-out');
   const status = $('[data-demo-status]');
+  const gavel = $('.bh-gavel');
   const presets = JSON.parse($('#demo-presets').textContent);
   const live = document.createElement('p');
   live.className = 'sr-only';
@@ -18,31 +26,32 @@ if (root) {
   root.append(live);
 
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+  const calls = (n) => `${num(n)} ${n === 1 ? D.callWord : D.callsWord}`;
+  const closed = () => (J.closed && (J.closed[document.documentElement.dataset.season] || J.closed.default)) || '';
   let pools = null;
   let worker = null;
   let timer = 0;
   let stopTimer = 0;
   let lastCall = '';
   let runId = 0;
-
-  const CLOSED = {
-    halloween: 'Not a single ghost in the output.',
-    christmas: 'Nothing naughty on the list.',
-    newyear: 'A clean start for the new year.',
-    carnival: 'No masks, no surprises.',
-    easter: 'No hidden eggs in this one.',
-    valentine: 'A perfect match.',
-    junina: 'Nothing caught fire.',
-  };
+  let lastVerdict = '';
 
   function setState(state, text) {
     panel.dataset.demoState = state;
     status.textContent = text;
   }
 
+  /** The gavel strikes when the verdict changes. */
+  function strike(verdict) {
+    if (!gavel || verdict === lastVerdict) return;
+    lastVerdict = verdict;
+    gavel.classList.remove('is-strike');
+    void gavel.offsetWidth;
+    gavel.classList.add('is-strike');
+  }
+
   function loadPools() {
-    if (!pools) pools = fetch('assets/edge-values.json').then((r) => r.json());
+    if (!pools) pools = fetch(`${ROOT}assets/edge-values.json`).then((r) => r.json());
     return pools;
   }
 
@@ -53,12 +62,17 @@ if (root) {
   }
 
   function errorView(which, message) {
-    const where = which === 'old' ? 'the old version' : 'the new version';
-    return `<div class="dr-wait"><p class="dr-wait-title">Waiting for valid JavaScript in ${where}</p><p><code>${esc(message)}</code></p><p class="t-dim">The demo runs plain JavaScript. Types are fine on the parameters and the return value, not inside the body.</p></div>`;
+    const where = which === 'old' ? D.whereOld : D.whereNew;
+    return `<div class="dr-wait"><p class="dr-wait-title">${esc(fmt(D.waitTitle, { where }))}</p><p><code>${esc(message)}</code></p><p class="t-dim">${esc(D.waitNote)}</p></div>`;
   }
 
   function row(kind, label, c, i) {
-    return `<li class="dr-row" style="--i:${i}"><span class="dr-kind dr-${kind}">${label}</span><code class="dr-call">${esc(c.call)}</code><span class="dr-cmp"><span class="dr-side"><b>old</b><code>${esc(c.before)}</code></span><span class="dr-side dr-new"><b>new</b><code>${esc(c.after)}</code></span></span></li>`;
+    return `<li class="dr-row" style="--i:${i}"><span class="dr-kind dr-${kind}">${esc(label)}</span><code class="dr-call">${esc(c.call)}</code><span class="dr-cmp"><span class="dr-side"><b>${esc(D.old)}</b><code>${esc(c.before)}</code></span><span class="dr-side dr-new"><b>${esc(D.new)}</b><code>${esc(c.after)}</code></span></span></li>`;
+  }
+
+  function why(b) {
+    const tpl = D.why && D.why[b.rule];
+    return tpl ? fmt(tpl, { err: b.err || '', a: b.a || '', b: b.b || '' }) : b.why;
   }
 
   function doneView(r) {
@@ -68,35 +82,36 @@ if (root) {
     let i = 0;
     if (r.compared) {
       const head = total
-        ? `<strong>${plural(total, 'input')} ${total === 1 ? 'gives' : 'give'} a different answer</strong> in ${plural(r.calls, 'call')}.`
-        : `<strong>Same answers for all ${plural(r.inputs, 'input')}.</strong> ${CLOSED[document.documentElement.dataset.season] || 'Case closed.'}`;
-      const bugLine = newBugs.length ? ` ${plural(newBugs.length, 'bug')} ${newBugs.length === 1 ? 'is' : 'are'} new in this version.` : '';
-      parts.push(`<div class="dr-sum"><span class="stamp ${total ? 'stamp-high' : 'stamp-ok'}">${total ? 'breaking' : 'clean'}</span><p>${head}${bugLine}</p></div>`);
+        ? `<strong>${esc(total === 1 ? D.differOne : fmt(D.differ, { n: num(total) }))}</strong> ${esc(fmt(D.inCalls, { calls: calls(r.calls) }))}`
+        : `<strong>${esc(fmt(D.same, { n: num(r.inputs) }))}</strong> ${esc(closed())}`;
+      const bugLine = newBugs.length ? ` ${esc(newBugs.length === 1 ? D.newBug : fmt(D.newBugs, { n: num(newBugs.length) }))}` : '';
+      parts.push(`<div class="dr-sum"><span class="bh-stamp ${total ? 'bh-stamp-high' : 'bh-stamp-ok'}">${esc(total ? D.breaking : D.clean)}</span><p>${head}${bugLine}</p></div>`);
+      strike(total ? 'breaking' : 'clean');
       if (total) {
-        parts.push('<h3 class="dr-h">Breaking changes</h3><ul class="dr-list">');
-        const groups = [
-          ['throws', 'Now throws'],
-          ['differs', 'New answer'],
-          ['accepts', 'Now accepts'],
-        ];
-        for (const [kind, label] of groups) for (const c of r.changes[kind]) parts.push(row(kind, label, c, i++));
+        parts.push(`<h3 class="dr-h">${esc(D.breakingH)}</h3><ul class="dr-list">`);
+        for (const kind of ['throws', 'differs', 'accepts']) for (const c of r.changes[kind]) parts.push(row(kind, D[kind], c, i++));
         parts.push('</ul>');
         const shown = r.changes.throws.length + r.changes.differs.length + r.changes.accepts.length;
-        if (total > shown) parts.push(`<p class="dr-more">and ${plural(total - shown, 'more input')} with a different answer</p>`);
+        if (total > shown) parts.push(`<p class="dr-more">${esc(fmt(D.more, { n: num(total - shown) }))}</p>`);
       }
     } else {
+      const found = r.bugs.length;
       parts.push(
-        `<div class="dr-sum"><span class="stamp ${r.bugs.length ? 'stamp-high' : 'stamp-ok'}">${r.bugs.length ? 'bugs' : 'clean'}</span><p>${
-          r.bugs.length ? `<strong>${plural(r.bugs.length, 'bug')} found</strong> in ${plural(r.calls, 'call')}.` : `<strong>No bugs found in ${plural(r.calls, 'call')}.</strong> ${CLOSED[document.documentElement.dataset.season] || 'Case closed.'}`
-        } Paste an older version on the left to see what changed.</p></div>`,
+        `<div class="dr-sum"><span class="bh-stamp ${found ? 'bh-stamp-high' : 'bh-stamp-ok'}">${esc(found ? D.bugsStamp : D.clean)}</span><p>${
+          found
+            ? `<strong>${esc(found === 1 ? D.bugFound : fmt(D.bugsFound, { n: num(found) }))}</strong> ${esc(fmt(D.inCalls, { calls: calls(r.calls) }))}`
+            : `<strong>${esc(fmt(D.noBugs, { calls: calls(r.calls) }))}</strong> ${esc(closed())}`
+        } ${esc(D.pasteOld)}</p></div>`,
       );
+      strike(found ? 'bugs' : 'clean');
     }
     if (r.bugs.length) {
-      parts.push(`<h3 class="dr-h">Bugs in ${r.compared ? 'the new version' : esc(r.name)}</h3><ul class="dr-list">`);
+      parts.push(`<h3 class="dr-h">${esc(fmt(D.bugsIn, { what: r.compared ? D.theNew : r.name }))}</h3><ul class="dr-list">`);
       for (const b of r.bugs) {
-        const tag = b.inOld === null ? '' : b.inOld ? '<span class="dr-tag">also in the old one</span>' : '<span class="dr-tag dr-tag-new">new in this version</span>';
+        const tag = b.inOld === null ? '' : b.inOld ? `<span class="dr-tag">${esc(D.alsoOld)}</span>` : `<span class="dr-tag dr-tag-new">${esc(D.newIn)}</span>`;
+        const more = b.count > 1 ? `, ${b.count === 2 ? D.moreInput : fmt(D.moreInputs, { n: num(b.count - 1) })}` : '';
         parts.push(
-          `<li class="dr-row dr-bug" style="--i:${i++}"><span class="dr-kind dr-bugk">${esc(b.title)}</span>${tag}<code class="dr-call">${esc(b.call)}</code><span class="dr-cmp"><span class="dr-side dr-new"><b>gives</b><code>${esc(b.result)}</code></span></span><span class="dr-why">${esc(b.why)}${b.count > 1 ? `, ${plural(b.count - 1, 'more input')} too` : ''}.</span></li>`,
+          `<li class="dr-row dr-bug" style="--i:${i++}"><span class="dr-kind dr-bugk">${esc((D.titles && D.titles[b.rule]) || b.title)}</span>${tag}<code class="dr-call">${esc(b.call)}</code><span class="dr-cmp"><span class="dr-side dr-new"><b>${esc(D.gives)}</b><code>${esc(b.result)}</code></span></span><span class="dr-why">${esc(why(b) + more)}.</span></li>`,
         );
       }
       parts.push('</ul>');
@@ -108,23 +123,23 @@ if (root) {
     const id = ++runId;
     stop();
     if (!newEd.value.trim()) {
-      setState('idle', 'ready');
-      out.innerHTML = '<div class="dr-wait"><p class="dr-wait-title">Paste a function in the new version</p><p class="t-dim">Leave the old version empty to hunt for bugs in one function, or fill both to see what changed.</p></div>';
+      setState('idle', D.ready);
+      out.innerHTML = `<div class="dr-wait"><p class="dr-wait-title">${esc(D.pasteNew)}</p><p class="t-dim">${esc(D.pasteNewNote)}</p></div>`;
       return;
     }
-    setState('running', 'sniffing');
+    setState('running', D.sniffing);
     const data = await loadPools();
     if (id !== runId) return;
     const started = performance.now();
-    worker = new Worker('demo-worker.js');
+    worker = new Worker(`${ROOT}demo-worker.js`);
     worker.onmessage = (e) => {
       const m = e.data;
       if (id !== runId) return;
       if (m.type === 'progress') lastCall = m.current;
-      else if (m.type === 'start') status.textContent = `${m.total} inputs`;
+      else if (m.type === 'start') status.textContent = fmt(D.inputs, { n: num(m.total) });
       else if (m.type === 'error') {
         stop();
-        setState('error', 'waiting');
+        setState('error', D.waiting);
         out.innerHTML = errorView(m.which, m.message);
       } else if (m.type === 'done') {
         stop();
@@ -132,7 +147,7 @@ if (root) {
         const wait = Math.max(0, 280 - (performance.now() - started));
         setTimeout(() => {
           if (id !== runId) return;
-          setState('done', `${m.calls} calls`);
+          setState('done', fmt(D.calls, { n: num(m.calls) }));
           out.innerHTML = doneView(m);
           out.scrollTop = 0;
           live.textContent = out.querySelector('.dr-sum p')?.textContent || '';
@@ -142,15 +157,15 @@ if (root) {
     worker.onerror = (e) => {
       e.preventDefault();
       stop();
-      setState('error', 'waiting');
-      out.innerHTML = errorView('new', e.message || 'the code could not run');
+      setState('error', D.waiting);
+      out.innerHTML = errorView('new', e.message || D.couldNotRun);
     };
     worker.postMessage({ oldCode: oldEd.value, newCode: newEd.value, pools: data });
     stopTimer = setTimeout(() => {
       if (id !== runId) return;
       stop();
-      setState('error', 'stopped');
-      out.innerHTML = `<div class="dr-wait"><p class="dr-wait-title">Sniff stopped after 4 seconds</p><p>A call did not return, so the function may loop forever${lastCall ? ` near <code>${esc(lastCall)}</code>` : ''}.</p><p class="t-dim">On your machine the CLI runs every call in a child process with a timeout and reports hangs as findings.</p></div>`;
+      setState('error', D.stopped);
+      out.innerHTML = `<div class="dr-wait"><p class="dr-wait-title">${esc(D.stopTitle)}</p><p>${esc(D.stopBody)}${lastCall ? ` ${esc(D.near)} <code>${esc(lastCall)}</code>` : ''}.</p><p class="t-dim">${esc(D.stopNote)}</p></div>`;
     }, 4000);
   }
 
@@ -159,10 +174,12 @@ if (root) {
     timer = setTimeout(run, 450);
   }
 
-  for (const ed of [oldEd, newEd]) ed.addEventListener('input', () => {
-    for (const b of root.querySelectorAll('[data-preset]')) b.setAttribute('aria-pressed', 'false');
-    schedule();
-  });
+  for (const ed of [oldEd, newEd]) {
+    ed.addEventListener('input', () => {
+      for (const b of root.querySelectorAll('[data-preset]')) b.setAttribute('aria-pressed', 'false');
+      schedule();
+    });
+  }
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-preset]');
     if (!b) return;

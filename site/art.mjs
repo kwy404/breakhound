@@ -1,172 +1,275 @@
-// The breakhound noir icon and illustration set. Line art drawn on a 24 px grid
-// for icons and on larger canvases for illustrations. Strokes use currentColor,
-// accents use the --ev (evidence amber) custom property and paper fills use
-// --paper, so one source renders correctly in light and dark themes when it
-// is inlined. Static light and dark files are exported by build-docs.mjs.
+// The breakhound courtroom sketch set. Icons come from glyphfox (extracted to
+// site/icons.json by scripts/icons.mjs). Illustrations are drawn here by hand
+// as charcoal lines over pastel fills that sit slightly off the lines, the way
+// a courtroom artist blocks in colour. Colours are custom properties so one
+// inline source follows the theme; standalone light and dark files are
+// written by build-docs.mjs for <img> use.
+import { readFileSync } from 'node:fs';
 
-const EV = 'style="stroke:var(--ev,#e8a33d)"';
-const EVF = 'style="fill:var(--ev,#e8a33d);stroke:none"';
-const PAPER = 'style="fill:var(--paper,#f6ecd2)"';
-const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+const ICONS = JSON.parse(readFileSync(new URL('./icons.json', import.meta.url), 'utf8'));
 
-/** 24 by 24 icons, stroked. Key is the symbol id without the i- prefix. */
-export const ICONS = {
-  magnifier: `<circle cx="10" cy="10" r="6.25"/><path d="M14.6 14.6 20.5 20.5"/><path d="M7.2 8.4a3.2 3.2 0 0 1 2.6-2.3" ${EV}/>`,
-  paw: `<g fill="currentColor" stroke="none"><path d="M8.4 16c0-2.3 1.7-4 3.6-4s3.6 1.7 3.6 4c0 1.7-1.2 2.6-2.4 2.6-.6 0-.9-.4-1.2-.4s-.6.4-1.2.4c-1.2 0-2.4-.9-2.4-2.6Z"/><ellipse cx="6.6" cy="11" rx="1.3" ry="1.8" transform="rotate(-20 6.6 11)"/><ellipse cx="9.8" cy="7.6" rx="1.3" ry="1.9"/><ellipse cx="14.2" cy="7.6" rx="1.3" ry="1.9"/><ellipse cx="17.4" cy="11" rx="1.3" ry="1.8" transform="rotate(20 17.4 11)"/></g>`,
-  folder: `<path d="M3 7V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5A1.5 1.5 0 0 0 19.5 8H11.2L9.4 5.5H4.5A1.5 1.5 0 0 0 3 7Z"/><path d="M7 12.5h6M7 15.5h3.5" ${EV}/>`,
-  tag: `<path d="M8.5 5H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8.5L4 15V9Z"/><circle cx="8" cy="12" r="1.3"/><path d="M6.8 12.4C4.2 13 2.4 10.8 3 7.5" ${EV}/><path d="M12 10h5.5M12 14h3.5"/>`,
-  pin: `<path d="M9 3.5h6l-1 4.5 3 3H7l3-3Z" ${EV}/><path d="M12 11v9.5"/>`,
-  terminal: `<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m7 10 3 2.5L7 15"/><path d="M12.5 15.5H17" ${EV}/>`,
-  play: `<path d="M8 5.5v13l10.5-6.5Z"/>`,
-  replay: `<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4.2h4.2"/>`,
-  skip: `<path d="M5 6v12l8.5-6Z"/><path d="M18 6v12"/>`,
-  copy: `<rect x="9" y="9" width="11.5" height="11.5" rx="2"/><path d="M5.5 15H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h8.5A1.5 1.5 0 0 1 15 5v.5"/>`,
-  check: `<path d="m5 12.5 4.5 4.5L19 7.5"/>`,
-  arrow: `<path d="M5 12h14M13 6l6 6-6 6"/>`,
-  search: `<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>`,
-  sun: `<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>`,
-  moon: `<path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7Z"/>`,
-  system: `<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>`,
-  menu: `<path d="M4 7h16M4 12h16M4 17h16"/>`,
-  close: `<path d="M6 6l12 12M18 6 6 18"/>`,
-  book: `<path d="M4 18.5V5.5A2 2 0 0 1 6 3.5h13.5v14H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13.5"/><path d="M8 8h7.5" ${EV}/>`,
-  filter: `<path d="M4 5h16l-6.2 7.4V18l-3.6 2v-7.6Z"/>`,
-  external: `<path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>`,
-  // Oracles.
-  'lone-surrogate-output': `<path d="M10.6 4.1A8 8 0 0 0 10.6 19.9L12 17l-1.4-2.6 1.4-2.4-1.4-2.6L12 7Z"/><path d="M13.6 4.6a8 8 0 0 1 0 15.3" /><path d="M13.6 4.6 15 7.4l-1.4 2.4 1.4 2.6-1.4 2.4 1.4 2.6-1.4 2.5" ${EV}/><path d="M7.4 10v.01M17 10v.01M6.8 14.5c.8 1 1.9 1.6 3 1.7M14.4 16.3c1.2-.2 2.2-.8 2.9-1.8"/>`,
-  'timezone-dependent': `<circle cx="10.5" cy="11" r="7.5"/><path d="M3 11h15M10.5 3.5c2.2 2.1 3.2 4.7 3.2 7.5M10.5 3.5C8.3 5.6 7.3 8.2 7.3 11s1 5.4 3.2 7.5"/><circle cx="17.5" cy="17.5" r="4" ${PAPER}/><path d="M17.5 15.6v2l1.3 1" ${EV}/>`,
-  'unexpected-crash': `<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M12.8 4.5 10.6 9.8l3 2-2.4 7.7" ${EV}/><path d="M6.5 8.5h1.5M6.5 11.5h1M16.5 14.5h1.5"/>`,
-  'nan-leak': `<path d="M9.5 3.5h5M10.5 3.5V9L5.6 17.6A1.6 1.6 0 0 0 7 20h10a1.6 1.6 0 0 0 1.4-2.4L13.5 9V3.5"/><path d="M7.8 14h8.4"/><path d="M19.5 3.8c1 1.4 1.7 2.4 1.7 3.3a1.7 1.7 0 0 1-3.4 0c0-.9.7-1.9 1.7-3.3Z" ${EV}/>`,
-  roundtrip: `<path d="M19.6 10A7.8 7.8 0 0 0 6 6.3"/><path d="M5.5 3v3.8h3.8"/><path d="M4.4 14A7.8 7.8 0 0 0 18 17.7"/><path d="M18.5 21v-3.8h-3.8"/><path d="M20.4 12.6 21.6 14M2.4 9.8 3.6 11.2" ${EV}/>`,
-  'not-idempotent': `<path d="M10 3.5h4v4.5h-4Z"/><path d="M8 8h8l1 3H7Z"/><path d="M5.5 11h13v2.5h-13Z"/><path d="M5.5 17h13"/><path d="M7.5 20.5h13" ${EV}/>`,
-  'negative-zero-sign': `<ellipse cx="15.5" cy="12" rx="4.5" ry="7"/><path d="M12.4 17.2 18.6 6.8"/><path d="M2.8 12h6" stroke-dasharray="2 2.2" ${EV}/>`,
-  nondeterministic: `<rect x="2.8" y="8.2" width="11" height="11" rx="2"/><path d="M14.3 5.5 19.6 4a1.6 1.6 0 0 1 2 1.1l1.2 4.6a1.6 1.6 0 0 1-1.1 2l-4.2 1.1" ${EV}/><path d="M6 11.4h.01M10.6 16h.01M8.3 13.7h.01M18.6 7.4h.01"/>`,
-  // How it works.
-  types: `<path d="M6 3.5h8.5L19 8v12.5H6Z"/><path d="M14.5 3.5V8H19"/><path d="M10.5 11.5c-1 0-1.2.6-1.2 1.3s-.6 1.2-1.1 1.2c.5 0 1.1.4 1.1 1.2s.2 1.3 1.2 1.3M14.5 11.5c1 0 1.2.6 1.2 1.3s.6 1.2 1.1 1.2c-.5 0-1.1.4-1.1 1.2s-.2 1.3-1.2 1.3" ${EV}/>`,
-  inputs: `<path d="M5 7h14l-1.2 13.5H6.2Z"/><path d="M4 7h16M6.5 4.5h11L19 7H5Z"/><rect x="8.5" y="11" width="7" height="5" rx="1" ${EV}/>`,
-  isolation: `<path d="M12 2.5v4"/><path d="M7 13.5 9 6.5h6l2 7Z"/><path d="M5 17.5l-1.5 1.5M12 17v3M19 17.5l1.5 1.5M8.4 16.2l-.8 1.2M15.6 16.2l.8 1.2" ${EV}/>`,
-  report: `<path d="M6 3.5h12v17H6Z"/><path d="M9 7.5h6M9 10.5h6M9 13.5h2.5"/><circle cx="15" cy="16.5" r="2.5" ${EV}/>`,
-  ci: `<circle cx="5.5" cy="6" r="2.5"/><circle cx="5.5" cy="18" r="2.5"/><circle cx="18.5" cy="12" r="2.5" ${EV}/><path d="M5.5 8.5v7M8 6c4 0 4.5 6 8 6M8 18c4 0 4.5-6 8-6"/>`,
-  github: `<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>`,
-  linkedin: `<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 10.5v6M7.5 7.5v.01M11.5 16.5v-6M11.5 13c0-1.6 1-2.6 2.5-2.6s2.5 1 2.5 2.6v3.5"/>`,
-  npm: `<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M6.5 14.5v-5h3v5M9.5 11v3.5M12 14.5v-5h3v3.5h-3M16.5 14.5v-5h2.5"/>`,
+// Theme tokens used inside illustrations, with the light values as fallback.
+const C = {
+  ink: 'var(--sk-ink,#24232a)',
+  paper: 'var(--sk-paper,#efebe2)',
+  soft: 'var(--sk-soft,#57544f)',
+  green: 'var(--sk-green,#2e5c4b)',
+  crimson: 'var(--sk-crimson,#9b2f45)',
+  ochre: 'var(--sk-ochre,#d49a3a)',
+  blue: 'var(--sk-blue,#6c8fb5)',
+  fur: 'var(--sk-fur,#a8643a)',
+  muzzle: 'var(--sk-muzzle,#e3b98a)',
+  wood: 'var(--sk-wood,#7a4e32)',
 };
 
-/** Larger noir illustrations. Coordinates are in the given viewBox. */
-export const ILLUSTRATIONS = {
-  // A trail of paw prints walking to the right, used as a section divider.
+export const THEMES = {
+  light: { ink: '#24232a', paper: '#efebe2', soft: '#57544f', green: '#2e5c4b', crimson: '#9b2f45', ochre: '#d49a3a', blue: '#6c8fb5', fur: '#a8643a', muzzle: '#e3b98a', wood: '#7a4e32' },
+  dark: { ink: '#ede7da', paper: '#1c1c23', soft: '#a9a398', green: '#5f9e80', crimson: '#ec7d92', ochre: '#f0b85c', blue: '#93b4d8', fur: '#c27a4a', muzzle: '#e8c29a', wood: '#8a5a3a' },
+};
+
+/** A pastel block slightly off the line, then the charcoal line on top. */
+function sk(d, fill, opts = {}) {
+  const dx = opts.dx ?? 3;
+  const dy = opts.dy ?? 3;
+  const op = opts.op ?? 0.85;
+  const w = opts.w ?? 3;
+  const block = fill ? `<path d="${d}" fill="${fill}" opacity="${op}" transform="translate(${dx} ${dy})"/>` : '';
+  return `${block}<path d="${d}" fill="none" stroke="${C.ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+/** A plain charcoal line. */
+const line = (d, w = 2.4, color = C.ink, extra = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+/** Diagonal pastel hatching inside a box. */
+function hatch(x, y, w, h, color, gap = 9, op = 0.55, sw = 2) {
+  const out = [];
+  for (let i = -h; i < w; i += gap) out.push(`M${x + i} ${y + h}L${x + i + h} ${y}`);
+  return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" overflow="hidden"><g opacity="${op}">${line(out.join(''), sw, color)}</g></svg>`;
+}
+
+/** Sniff's head, drawn around (0, 0): ears, head, muzzle and cap. */
+function sniffHead() {
+  return `<g class="sniff-head">
+${sk('M-62 -40C-104 -34 -122 40 -104 106C-96 132 -70 136 -62 112C-56 86 -58 30 -50 -18Z', C.fur)}
+${sk('M62 -40C104 -34 122 40 104 106C96 132 70 136 62 112C56 86 58 30 50 -18Z', C.fur)}
+${sk('M-52 -64C-58 -112 58 -112 52 -64L60 38C64 84 36 112 0 114C-36 112 -64 84 -60 38Z', C.fur)}
+${sk('M-34 30C-36 8 36 8 34 30C44 62 36 104 0 108C-36 104 -44 62 -34 30Z', C.muzzle, { dx: 2, dy: 2 })}
+${line('M-30 -50C-14 -58 14 -58 30 -50M-24 -38C-10 -44 10 -44 24 -38M-40 52C-46 70 -44 90 -34 102M40 52C46 70 44 90 34 102', 2)}
+<ellipse cx="0" cy="34" rx="19" ry="13" fill="${C.ink}"/>
+<ellipse cx="-6" cy="29" rx="6" ry="3" fill="${C.paper}" opacity=".7"/>
+${line('M0 47V62C-8 72 -20 70 -24 62M0 62C8 72 20 70 24 62', 2.6)}
+<g class="sniff-eyes"><circle cx="-24" cy="-12" r="7.5" fill="${C.ink}"/><circle cx="24" cy="-12" r="7.5" fill="${C.ink}"/><circle cx="-26" cy="-15" r="2.4" fill="${C.paper}"/><circle cx="22" cy="-15" r="2.4" fill="${C.paper}"/></g>
+${line('M-36 -4C-28 4 -18 4 -12 -2M36 -4C28 4 18 4 12 -2', 2.4, C.crimson)}
+${line('M-38 -26C-30 -32 -18 -32 -12 -28M38 -26C30 -32 18 -32 12 -28', 3)}
+${sk('M-56 -66C-58 -122 58 -122 56 -66C30 -54 -30 -54 -56 -66Z', C.ochre)}
+${sk('M-58 -66C-30 -40 30 -40 58 -66C30 -58 -30 -58 -58 -66Z', C.ochre, { dx: 2, dy: 2 })}
+${line('M-20 -112C-24 -92 -24 -76 -22 -60M20 -112C24 -92 24 -76 22 -60M-54 -88H54', 1.8, C.wood)}
+${sk('M0 -116C-12 -130 -26 -128 -24 -120C-22 -112 -8 -112 0 -116C8 -112 22 -112 24 -120C26 -128 12 -130 0 -116Z', C.wood, { dx: 1.5, dy: 1.5 })}
+</g>`;
+}
+
+/** The magnifier, drawn around its lens centre. */
+function magnifier(r = 34) {
+  return `<g class="sniff-lens">
+${line(`M${r * 0.62} ${r * 0.62}L${r * 1.7} ${r * 1.7}`, Math.max(5, r / 3.2), C.wood)}
+<circle r="${r}" fill="${C.blue}" opacity=".3"/>
+<circle r="${r}" fill="none" stroke="${C.ink}" stroke-width="${Math.max(3.5, r / 5)}"/>
+${line(`M${-r * 0.6} ${-r * 0.15}A${r * 0.62} ${r * 0.62} 0 0 1 ${-r * 0.1} ${-r * 0.6}`, Math.max(2, r / 10), C.paper)}
+</g>`;
+}
+
+/** Sniff in his coat, waist up, holding up the magnifier, at (0, 0). */
+function sniffBust() {
+  return `<g class="sniff">
+${sk('M-110 250C-104 170 -64 130 0 128C64 130 104 170 110 250Z', C.green)}
+${sk('M-34 132L0 196L34 132', C.paper, { dx: 2, dy: 2 })}
+${line('M-60 150L-20 250M60 150L20 250', 2.2)}
+${line('M0 196V250', 2)}
+<circle cx="-8" cy="214" r="3.5" fill="${C.ink}"/><circle cx="-8" cy="236" r="3.5" fill="${C.ink}"/>
+${sniffHead()}
+<g class="sniff-arm" transform="translate(96 86)">
+${sk('M-40 120C-30 80 -14 50 6 34L28 50C14 70 4 100 0 130Z', C.green)}
+<g class="sniff-lens-wrap" transform="translate(26 -4)">${magnifier(36)}</g>
+${sk('M-4 28C-4 14 20 10 26 22C32 34 22 46 10 46C0 46 -4 38 -4 28Z', C.fur, { dx: 2, dy: 2 })}
+</g>
+</g>`;
+}
+
+/** A small exhibit tag on a string, label centred. */
+function tag(x, y, label, rot = -6) {
+  return `<g transform="translate(${x} ${y}) rotate(${rot})">
+${line('M-10 -2C-26 -12 -30 -30 -20 -40', 1.6, C.crimson)}
+${sk('M0 -12H40L48 0L40 12H0Z', C.paper, { dx: 2, dy: 2, w: 2 })}
+<circle cx="8" cy="0" r="3" fill="none" stroke="${C.ink}" stroke-width="1.6"/>
+<text x="27" y="5" text-anchor="middle" font-family="Anonymous Pro, monospace" font-size="14" font-weight="700" fill="${C.ink}">${label}</text>
+</g>`;
+}
+
+/** The three exhibits on the evidence table. */
+function exhibits() {
+  // A: an emoji cut in two.
+  const a = `<g transform="translate(60 456) rotate(-5)">
+${sk('M0 0H100V70H0Z', C.paper, { w: 2.4 })}
+<path d="M44 15A20 20 0 0 0 44 55Z" fill="${C.ochre}"/>
+<path d="M56 19A20 20 0 0 1 56 59Z" fill="${C.ochre}"/>
+${line('M44 15A20 20 0 0 0 44 55', 2.2)}${line('M56 19A20 20 0 0 1 56 59', 2.2)}
+${line('M44 15L40 26L46 35L40 46L44 55', 2.2, C.crimson)}${line('M56 19L52 30L58 39L52 50L56 59', 2.2, C.crimson)}
+<circle cx="34" cy="31" r="2.4" fill="${C.ink}"/><circle cx="66" cy="35" r="2.4" fill="${C.ink}"/>
+</g>${tag(64, 450, 'A', -14)}`;
+  // B: the lost minus sign.
+  const b = `<g transform="translate(186 466) rotate(3)">
+${sk('M0 0H112V58H0Z', C.paper, { w: 2.4 })}
+<text x="56" y="25" text-anchor="middle" font-family="Anonymous Pro, monospace" font-size="17" fill="${C.ink}">-0.5</text>
+<text x="56" y="49" text-anchor="middle" font-family="Anonymous Pro, monospace" font-size="17" fill="${C.crimson}">"0"</text>
+${line('M18 31H94', 1.4, C.soft, ' stroke-dasharray="3 5"')}
+</g>${tag(196, 464, 'B', -8)}`;
+  // C: one instant, two clocks.
+  const clock = (x, h, m, col) => `<g transform="translate(${x} 0)"><circle r="20" fill="${col}" opacity=".35" transform="translate(2 2)"/><circle r="20" fill="none" stroke="${C.ink}" stroke-width="2.4"/>${line(`M0 0L${(Math.sin(h) * 10).toFixed(1)} ${(-Math.cos(h) * 10).toFixed(1)}M0 0L${(Math.sin(m) * 15).toFixed(1)} ${(-Math.cos(m) * 15).toFixed(1)}`, 2.4)}</g>`;
+  const c = `<g transform="translate(326 460) rotate(-3)">
+${sk('M0 0H118V66H0Z', C.paper, { w: 2.4 })}
+<g transform="translate(0 34)">${clock(32, 0.4, 3.1, C.blue)}${clock(86, 5.9, 3.1, C.crimson)}</g>
+${line('M52 34H66', 1.6, C.soft)}
+</g>${tag(336, 454, 'C', -10)}`;
+  return a + b + c;
+}
+
+/** Large illustrations. Each body is drawn for its viewBox. */
+const ILLUSTRATIONS = {
+  // The hero: the court in session, Sniff in the witness box.
+  courtroom: {
+    viewBox: '0 0 640 560',
+    body: () => `${hatch(0, 0, 640, 300, C.soft, 14, 0.12, 1.4)}
+${line('M40 20V280M120 20V280M520 20V280M600 20V280', 1.6, C.soft)}
+${line('M40 20C80 0 80 0 120 20M520 20C560 0 560 0 600 20', 1.6, C.soft)}
+${sk('M150 70H490V214H150Z', C.wood, { op: 0.75 })}
+${hatch(156, 76, 330, 132, C.ink, 12, 0.18, 1.4)}
+${sk('M130 60H510V80H130Z', C.wood)}
+<circle cx="320" cy="140" r="34" fill="${C.paper}" opacity=".9"/>
+<circle cx="320" cy="140" r="34" fill="none" stroke="${C.ink}" stroke-width="2.6"/>
+<circle cx="320" cy="140" r="25" fill="none" stroke="${C.ochre}" stroke-width="2" stroke-dasharray="3 5"/>
+${line('M302 128H338M320 118V158M310 158H330M302 128L296 142H308ZM338 128L332 142H344Z', 2)}
+<g class="gavel-head" transform="translate(220 46) rotate(-24)">${sk('M-30 -12H18V12H-30Z', C.wood, { w: 2.4 })}${line('M-6 12V44', 5, C.wood)}</g>
+<g transform="translate(466 150) scale(.92)">${sniffBust()}</g>
+${sk('M330 300H600V440H330Z', C.wood, { op: 1 })}
+${hatch(336, 306, 258, 128, C.ink, 11, 0.16, 1.4)}
+${line('M360 306V440M420 306V440M480 306V440M540 306V440', 1.4, C.soft)}
+${sk('M320 288H610V306H320Z', C.wood, { op: 1 })}
+${sk('M24 432H470V450H24Z', C.wood)}
+${line('M44 450V540M450 450V540', 6, C.wood)}
+${exhibits()}`,
+  },
+  // Sniff alone, waist up: brand, demo, terminal, board photo, closing.
+  sniff: {
+    viewBox: '-136 -150 326 300',
+    body: () => `<circle cx="0" cy="10" r="128" fill="${C.ochre}" opacity=".22"/>${sniffBust()}`,
+  },
+  // A gavel striking its block.
+  gavel: {
+    viewBox: '0 0 220 160',
+    body: () => `${sk('M40 118H180V138H40Z', C.wood)}
+${sk('M58 104H162V118H58Z', C.wood, { dx: 2, dy: 2 })}
+<g class="gavel-head" transform="rotate(-28 150 50)">
+${line('M150 50L62 50', 9, C.wood)}
+${sk('M136 22H176V78H136Z', C.wood)}
+${line('M136 34H176M136 66H176', 2, C.ochre)}
+</g>
+${line('M18 92L34 98M22 70L38 82M196 92L182 98', 2.4, C.crimson)}`,
+  },
+  // The scales of justice, balanced: two answers that match.
+  scales: {
+    viewBox: '0 0 220 200',
+    body: () => `${line('M110 30V170', 4)}
+${sk('M70 170H150V184H70Z', C.wood)}
+${line('M40 56H180', 3.4)}
+<circle cx="110" cy="26" r="8" fill="${C.ochre}"/>
+${line('M40 56L18 112M40 56L62 112M180 56L158 112M180 56L202 112', 1.6)}
+${sk('M12 112H68C64 132 16 132 12 112Z', C.blue)}
+${sk('M152 112H208C204 132 156 132 152 112Z', C.crimson)}
+<text x="40" y="104" text-anchor="middle" font-family="Anonymous Pro, monospace" font-size="15" fill="${C.ink}">old</text>
+<text x="180" y="104" text-anchor="middle" font-family="Anonymous Pro, monospace" font-size="15" fill="${C.ink}">new</text>`,
+  },
+  // An evidence bag with a numbered tag.
+  exhibit: {
+    viewBox: '0 0 220 170',
+    body: () => `${sk('M40 30H170L178 150H32Z', C.blue, { op: 0.35 })}
+${line('M40 30H170M46 46H164', 2, C.soft, ' stroke-dasharray="4 5"')}
+<g transform="translate(70 70) rotate(-8)">${sk('M0 0H70V44H0Z', C.paper, { w: 2.4 })}${line('M10 14H58M10 26H44', 2)}${line('M10 36H30', 2, C.crimson)}</g>
+${tag(150, 120, '07', 8)}`,
+  },
+  // The empty witness stand, for the 404 page.
+  stand: {
+    viewBox: '0 0 300 250',
+    body: () => `${sk('M60 110H240V220H60Z', C.wood, { op: 0.8 })}
+${hatch(66, 116, 168, 98, C.ink, 11, 0.16, 1.4)}
+${sk('M48 96H252V112H48Z', C.wood)}
+${line('M100 112V220M150 112V220M200 112V220', 1.4, C.soft)}
+${line('M120 96V60C120 40 180 40 180 60V96', 3)}
+<g transform="translate(220 64) rotate(18)">${magnifier(18)}</g>
+<g fill="${C.soft}" opacity=".7">${[0, 1, 2, 3].map((i) => `<g transform="translate(${30 + i * 30} ${238 - (i % 2) * 8})"><ellipse cx="0" cy="0" rx="5" ry="4"/><circle cx="-5" cy="-6" r="2"/><circle cx="0" cy="-8" r="2"/><circle cx="5" cy="-6" r="2"/></g>`).join('')}</g>`,
+  },
+  // A stack of bound law reports, for the guide covers and the index.
+  reports: {
+    viewBox: '0 0 240 180',
+    body: () => `${sk('M30 130H210V158H30Z', C.green)}
+${sk('M40 102H200V130H40Z', C.crimson)}
+${sk('M24 74H190V102H24Z', C.blue)}
+${line('M60 130V158M180 130V158M70 102V130M170 102V130M50 74V102M160 74V102', 2, C.ochre)}
+${line('M84 144H150M90 116H146M76 88H136', 2, C.paper)}
+<g transform="translate(184 46) rotate(14)">${magnifier(20)}</g>`,
+  },
+  // A walking line of paw prints, a section divider.
   'paw-trail': {
-    viewBox: '0 0 640 80',
-    body: (() => {
+    viewBox: '0 0 640 70',
+    body: () => {
       const prints = [];
       for (let i = 0; i < 9; i++) {
         const x = 30 + i * 70;
-        const y = i % 2 ? 54 : 26;
-        const o = (0.25 + (i / 8) * 0.75).toFixed(2);
-        const fill = i === 8 ? EVF : 'fill="currentColor" stroke="none"';
-        prints.push(
-          `<g transform="translate(${x} ${y}) rotate(90) scale(1.6)" opacity="${o}"><path ${fill} d="M-4.2 3.6c0-2.6 1.9-4.6 4.2-4.6s4.2 2 4.2 4.6c0 2-1.4 3-2.8 3-.7 0-1-.4-1.4-.4s-.7.4-1.4.4c-1.4 0-2.8-1-2.8-3Z"/><ellipse ${fill} cx="-6.2" cy="-2.4" rx="1.5" ry="2.1"/><ellipse ${fill} cx="-2.4" cy="-6" rx="1.5" ry="2.2"/><ellipse ${fill} cx="2.4" cy="-6" rx="1.5" ry="2.2"/><ellipse ${fill} cx="6.2" cy="-2.4" rx="1.5" ry="2.1"/></g>`,
-        );
+        const y = i % 2 ? 46 : 22;
+        prints.push(`<g transform="translate(${x} ${y}) rotate(90)" fill="${i === 8 ? C.crimson : C.soft}" opacity="${(0.3 + (i / 8) * 0.7).toFixed(2)}"><ellipse cx="0" cy="3" rx="6" ry="5"/><circle cx="-7" cy="-4" r="2.4"/><circle cx="-2.5" cy="-8" r="2.4"/><circle cx="2.5" cy="-8" r="2.4"/><circle cx="7" cy="-4" r="2.4"/></g>`);
       }
       return prints.join('');
-    })(),
-  },
-  // A stack of manila case folders tied with string.
-  folders: {
-    viewBox: '0 0 240 170',
-    body: `<g stroke-width="2.2">
-<path d="M46 40h52l10 12h86a8 8 0 0 1 8 8v82a8 8 0 0 1-8 8H46a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8Z" ${PAPER} transform="rotate(-6 120 95)"/>
-<path d="M40 52h52l10 12h92a8 8 0 0 1 8 8v78a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8Z" ${PAPER} transform="rotate(3 120 105)"/>
-<path d="M30 64h56l10 12h104a8 8 0 0 1 8 8v70a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8V72a8 8 0 0 1 8-8Z" ${PAPER}/>
-<path d="M22 84h186"/>
-<rect x="44" y="96" width="78" height="22" rx="2"/>
-<path d="M52 107h44" ${EV}/>
-<circle cx="168" cy="122" r="9"/><circle cx="168" cy="122" r="3" ${EVF}/>
-<path d="M168 131c-6 10-20 14-34 10M177 122c14 4 22 14 18 26" ${EV}/>
-<path d="M150 98l16 4-3 6-16-4Z" ${EV} transform="rotate(-8 158 103)"/>
-</g>`,
-  },
-  // A cork board with pinned cards and string.
-  board: {
-    viewBox: '0 0 240 170',
-    body: `<g stroke-width="2.2">
-<rect x="14" y="14" width="212" height="142" rx="6"/>
-<rect x="22" y="22" width="196" height="126" rx="3" stroke-dasharray="1 7"/>
-<rect x="36" y="36" width="56" height="40" rx="2" ${PAPER} transform="rotate(-4 64 56)"/>
-<rect x="150" y="32" width="54" height="42" rx="2" ${PAPER} transform="rotate(5 177 53)"/>
-<rect x="92" y="96" width="62" height="44" rx="2" ${PAPER} transform="rotate(-2 123 118)"/>
-<path d="M48 50h28M48 58h18M162 48h28M162 56h20M104 112h36M104 120h24"/>
-<path d="M64 38 123 98 177 34M64 38 177 34" ${EV}/>
-<circle cx="64" cy="38" r="4.5" ${EVF}/><circle cx="177" cy="34" r="4.5" ${EVF}/><circle cx="123" cy="98" r="4.5" ${EVF}/>
-</g>`,
-  },
-  // A big magnifier over a paw print, for empty states and the 404 page.
-  lens: {
-    viewBox: '0 0 200 200',
-    body: `<g stroke-width="3">
-<circle cx="84" cy="84" r="54" ${PAPER}/>
-<circle cx="84" cy="84" r="44" stroke-dasharray="2 9"/>
-<path d="M124 124 176 176" stroke-width="12"/>
-<path d="M124 124 136 136" stroke-width="16"/>
-<path d="M56 70a32 32 0 0 1 24-22" ${EV}/>
-<g transform="translate(86 92) scale(2.4)" fill="currentColor" stroke="none"><path d="M-4.2 3.6c0-2.6 1.9-4.6 4.2-4.6s4.2 2 4.2 4.6c0 2-1.4 3-2.8 3-.7 0-1-.4-1.4-.4s-.7.4-1.4.4c-1.4 0-2.8-1-2.8-3Z"/><ellipse cx="-6.2" cy="-2.4" rx="1.5" ry="2.1"/><ellipse cx="-2.4" cy="-6" rx="1.5" ry="2.2"/><ellipse cx="2.4" cy="-6" rx="1.5" ry="2.2"/><ellipse cx="6.2" cy="-2.4" rx="1.5" ry="2.1"/></g>
-</g>`,
-  },
-  // A luggage style evidence tag on a string.
-  'evidence-tag': {
-    viewBox: '0 0 200 120',
-    body: `<g stroke-width="2.4">
-<path d="M58 24h118a8 8 0 0 1 8 8v56a8 8 0 0 1-8 8H58L30 72V48Z" ${PAPER}/>
-<circle cx="50" cy="60" r="7"/>
-<path d="M44 62C26 70 12 60 10 40S22 10 40 14" ${EV}/>
-<path d="M76 44h84M76 60h60M76 76h72"/>
-<rect x="128" y="36" width="44" height="18" rx="3" ${EV} transform="rotate(-8 150 45)"/>
-</g>`,
+    },
   },
 };
 
-/** Renders the inline sprite with every icon as a symbol. */
+const ROUGH = '<filter id="sk-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>';
+
+/** Shared SVG defs: the icon sprite plus the sketch filter. */
 export function sprite() {
   const symbols = Object.entries(ICONS)
-    .map(([name, body]) => `<symbol id="i-${name}" viewBox="0 0 24 24" ${STROKE}>${body}</symbol>`)
+    .map(([name, i]) => `<symbol id="i-${name}" viewBox="0 0 24 24" ${Object.entries(i.attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}>${i.body}</symbol>`)
     .join('');
-  return `<svg class="sprite" aria-hidden="true" focusable="false">${symbols}</svg>`;
+  return `<svg class="bh-sprite" aria-hidden="true" focusable="false"><defs>${ROUGH}</defs>${symbols}</svg>`;
 }
 
-/** An icon reference. */
+/** An icon reference from the sprite. */
 export function icon(name, cls = 'ic') {
   if (!ICONS[name]) throw new Error(`unknown icon ${name}`);
   return `<svg class="${cls}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
 }
 
-/** An inline illustration. */
+/** An inline illustration. `label` makes it an image with a name. */
 export function illustration(name, cls = 'ill', label = '') {
   const art = ILLUSTRATIONS[name];
   if (!art) throw new Error(`unknown illustration ${name}`);
   const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true" focusable="false"';
-  return `<svg class="${cls}" viewBox="${art.viewBox}" ${a11y} fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${art.body}</svg>`;
+  const [, , w, h] = art.viewBox.split(' ').map(Number);
+  return `<svg class="${cls}" viewBox="${art.viewBox}" width="${w}" height="${h}" ${a11y}><g filter="url(#sk-rough)">${art.body()}</g></svg>`;
 }
 
-/** Standalone SVG files for one theme, with the custom properties resolved. */
-export function standalone(theme) {
-  const ink = theme === 'dark' ? '#e6ebf5' : '#1b2440';
-  const ev = theme === 'dark' ? '#f2b84b' : '#c97d10';
-  const paper = theme === 'dark' ? '#2a2418' : '#f6ecd2';
-  const resolve = (s) =>
-    s
-      .replace(/var\(--ev,#e8a33d\)/g, ev)
-      .replace(/var\(--paper,#f6ecd2\)/g, paper)
-      .replace(/currentColor/g, ink);
+/** Standalone SVG files for <img> use, one per theme, colours resolved. */
+export function standalone() {
   const files = {};
-  for (const [name, body] of Object.entries(ICONS)) {
-    files[`icons/${name}.svg`] = resolve(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>\n`,
-    );
-  }
-  for (const [name, art] of Object.entries(ILLUSTRATIONS)) {
-    files[`${name}.svg`] = resolve(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${art.viewBox}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${art.body}</svg>\n`,
-    );
+  for (const [theme, t] of Object.entries(THEMES)) {
+    const resolve = (s) => s.replace(/var\(--sk-([a-z]+),#[0-9a-f]+\)/g, (_, k) => t[k]);
+    for (const name of ['sniff', 'gavel', 'scales', 'exhibit', 'stand', 'reports', 'courtroom']) {
+      const art = ILLUSTRATIONS[name];
+      files[`art/${name}-${theme}.svg`] = resolve(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${art.viewBox}"><defs>${ROUGH}</defs><g filter="url(#sk-rough)">${art.body()}</g></svg>\n`);
+    }
   }
   return files;
+}
+
+/** A themed illustration as two images; CSS shows the one for the theme. */
+export function artImg(R, name, w, h, alt = '', cls = '', lazy = true) {
+  const load = lazy ? ' loading="lazy" decoding="async"' : ' decoding="async"';
+  return `<img class="bh-only-light ${cls}" src="${R}assets/art/${name}-light.svg" width="${w}" height="${h}" alt="${alt}"${load}><img class="bh-only-dark ${cls}" src="${R}assets/art/${name}-dark.svg" width="${w}" height="${h}" alt="" aria-hidden="true"${load}>`;
 }

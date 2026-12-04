@@ -1,18 +1,21 @@
-// Builds the docs site in docs/ from the sources in site/.
-//   site/guides/*.html   guide sources: a meta comment, then prose sections
-//   site/data/*          real output captured by scripts/build-demo.mjs
-//   site/*.mjs           layout, landing page, guide and index templates, art
+// Builds the docs site in docs/ from the sources in site/, in four languages.
+//   site/i18n/<lang>.json      every visible string of the templates and scripts
+//   site/guides/*.html         English guide sources: a meta comment, then prose
+//   site/guides/<lang>/*.html  the same guides translated (pt, es, ja), plus notes.json
+//   site/data/*                real output captured by scripts/build-demo.mjs
+//   site/*.mjs                 layout, landing page, guide and index templates, art
+// English is written to docs/, the other languages to docs/<lang>/.
 // Code samples are highlighted at build time with Shiki (light-plus and
 // dark-plus) so the pages ship no highlighter.
 // Usage: npm run docs            (npm run demo first to refresh site/data)
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+//        npm run docs:check      fails when docs/ is stale or a string is missing
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { standalone } from '../site/art.mjs';
 import { SEASONS, seasonFiles } from '../site/seasons-art.mjs';
-import { FAQ, ORACLES, homeBody, homeJsonLd } from '../site/home.mjs';
-import { GUIDES, SITE, esc, page } from '../site/layout.mjs';
+import { ORACLES, homeBody, homeJsonLd } from '../site/home.mjs';
+import { GUIDES, HREFLANG, LANGS, SITE, dir, esc, page } from '../site/layout.mjs';
 import { NOTES } from '../site/notes.mjs';
 import { UPDATED, guideBody, guideJsonLd, indexBody, indexJsonLd, notFoundBody } from '../site/pages.mjs';
 
@@ -21,23 +24,41 @@ const docs = join(root, 'docs');
 const data = join(root, 'site', 'data');
 const check = process.argv.includes('--check');
 
-// Shiki: the local dev dependency, or a sibling checkout that has it installed.
-async function loadShiki() {
-  const require = createRequire(import.meta.url);
-  const candidates = ['shiki', join(root, '..', 'graphemely', 'node_modules', 'shiki')];
-  for (const c of candidates) {
-    try {
-      const resolved = c === 'shiki' ? require.resolve('shiki') : join(c, 'dist', 'index.mjs');
-      if (c !== 'shiki' && !existsSync(resolved)) continue;
-      return await import(c === 'shiki' ? 'shiki' : pathToFileURL(resolved).href);
-    } catch {
-      // try the next one
-    }
-  }
-  throw new Error('shiki is not installed: run npm install');
-}
-const shiki = await loadShiki();
+const shiki = await import('shiki');
 const highlighter = await shiki.createHighlighter({ themes: ['light-plus', 'dark-plus'], langs: ['ts', 'js', 'yaml', 'bash', 'json', 'text'] });
+
+// ---------- Strings ----------
+
+const T = Object.fromEntries(LANGS.map((l) => [l, JSON.parse(readFileSync(join(root, 'site', 'i18n', `${l}.json`), 'utf8'))]));
+
+/** Every key path of a strings object; arrays count their items. */
+function keyPaths(value, prefix = '') {
+  if (Array.isArray(value)) return [`${prefix}[${value.length}]`, ...value.flatMap((v, i) => keyPaths(v, `${prefix}[${i}]`))];
+  if (value && typeof value === 'object') return Object.entries(value).flatMap(([k, v]) => keyPaths(v, prefix ? `${prefix}.${k}` : k));
+  return [prefix];
+}
+const enKeys = new Set(keyPaths(T.en));
+const missing = [];
+for (const l of LANGS.filter((x) => x !== 'en')) {
+  const keys = new Set(keyPaths(T[l]));
+  for (const k of enKeys) if (!keys.has(k)) missing.push(`${l}: missing ${k}`);
+  for (const k of keys) if (!enKeys.has(k)) missing.push(`${l}: extra ${k}`);
+  for (const k of keyPaths(T[l])) {
+    const v = k.split(/\.|\[(\d+)\]/).filter(Boolean).reduce((o, p) => (o == null ? o : o[p]), T[l]);
+    if (typeof v === 'string' && !v.trim()) missing.push(`${l}: empty ${k}`);
+  }
+}
+const guideSrcDir = (l) => join(root, 'site', 'guides', l === 'en' ? '' : l);
+for (const l of LANGS.filter((x) => x !== 'en')) {
+  for (const g of GUIDES) if (!existsSync(join(guideSrcDir(l), `${g.slug}.html`))) missing.push(`${l}: missing guide ${g.slug}`);
+  if (!existsSync(join(guideSrcDir(l), 'notes.json'))) missing.push(`${l}: missing guide notes.json`);
+}
+if (missing.length) {
+  console.error(`i18n: ${missing.length} problem(s)\n${missing.map((m) => `  ${m}`).join('\n')}`);
+  process.exit(1);
+}
+console.log(`i18n: ${LANGS.join(', ')} complete (${enKeys.size} keys each, ${GUIDES.length} guides each)`);
+const locales = Object.fromEntries(LANGS.map((l) => [l, T[l].locale]));
 
 // ---------- Code frames ----------
 
@@ -52,38 +73,37 @@ const FILE_ICONS = {
 function fileIcon(lang) {
   const [color, label] = FILE_ICONS[lang] || FILE_ICONS.text;
   const size = label.length > 2 ? 5.2 : 6.4;
-  return `<svg class="file-ic" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="${color}"/><text x="8" y="11" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="${size}" font-weight="700" fill="#fff">${esc(label)}</text></svg>`;
+  return `<svg class="bh-file-ic" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="${color}"/><text x="8" y="11" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="${size}" font-weight="700" fill="#fff">${esc(label)}</text></svg>`;
 }
 
 let codeId = 0;
-/**
- * A VS Code style frame around Shiki output.
- * kind: editor (file tab), terminal (commands, prefixed with $) or output.
- */
+let lang = 'en';
+/** A code frame around Shiki output: editor (file tab), terminal or output. */
 function frame(code, opts = {}) {
-  const lang = opts.lang || 'text';
+  const t = T[lang];
   const kind = opts.kind || 'editor';
-  const title = opts.title || (kind === 'terminal' ? 'Terminal' : kind === 'output' ? 'Terminal output' : 'snippet');
+  const fl = opts.lang || 'text';
+  const title = opts.title || (kind === 'terminal' ? t.ui.terminalTitle : kind === 'output' ? t.ui.outputTitle : t.ui.snippet);
   const bad = new Set(opts.bad || []);
   const ok = new Set(opts.ok || []);
   const html = highlighter.codeToHtml(code, {
-    lang: lang === 'text' ? 'text' : lang,
+    lang: fl,
     themes: { light: 'light-plus', dark: 'dark-plus' },
     defaultColor: false,
     transformers: [
       {
-        line(node, line) {
-          if (bad.has(line)) this.addClassToHast(node, 'bad');
-          if (ok.has(line)) this.addClassToHast(node, 'ok');
+        line(node, n) {
+          if (bad.has(n)) this.addClassToHast(node, 'bad');
+          if (ok.has(n)) this.addClassToHast(node, 'ok');
         },
       },
     ],
   });
   const inner = /<code>([\s\S]*)<\/code>/.exec(html)[1];
   const id = `code-${++codeId}`;
-  const cls = ['frame', `frame-${kind}`, opts.compact ? 'frame-compact' : ''].filter(Boolean).join(' ');
+  const cls = ['bh-frame', `bh-frame-${kind}`, opts.compact ? 'bh-frame-compact' : ''].filter(Boolean).join(' ');
   const pre = ['shiki', opts.numbered ? 'numbered' : ''].filter(Boolean).join(' ');
-  return `<figure class="${cls}" data-lang="${lang}"><div class="frame-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="frame-tab">${fileIcon(kind === 'terminal' ? 'bash' : lang)}<span>${esc(title)}</span></span><button type="button" class="frame-copy" v-copy-from="#${id}" aria-label="Copy ${esc(title)}"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div><pre class="${pre}" tabindex="0"><code id="${id}">${inner}</code></pre></figure>`;
+  return `<figure class="${cls}" data-lang="${fl}"><div class="bh-frame-bar"><span class="bh-frame-tab">${fileIcon(kind === 'terminal' ? 'bash' : fl)}<span>${esc(title)}</span></span><button type="button" class="bh-copy bh-copy-sm" v-copy-from="#${id}" aria-label="${esc(`${t.ui.copyNamed} ${title}`)}"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span>${t.ui.copy}</span></button></div><pre class="${pre}" tabindex="0"><code id="${id}">${inner}</code></pre></figure>`;
 }
 
 const unescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -93,14 +113,7 @@ function renderBlocks(body) {
   return body.replace(/<pre data-kind="(\w+)"([^>]*)>\n([\s\S]*?)\n<\/pre>/g, (_, kind, attrs, code) => {
     const attr = (name) => (new RegExp(`data-${name}="([^"]*)"`).exec(attrs) || [])[1];
     const nums = (v) => (v ? v.split(',').map(Number) : []);
-    return frame(unescape(code), {
-      kind,
-      lang: attr('lang') || 'text',
-      title: attr('title'),
-      numbered: /data-numbered/.test(attrs),
-      bad: nums(attr('bad')),
-      ok: nums(attr('ok')),
-    });
+    return frame(unescape(code), { kind, lang: attr('lang') || 'text', title: attr('title'), numbered: /data-numbered/.test(attrs), bad: nums(attr('bad')), ok: nums(attr('ok')) });
   });
 }
 
@@ -151,8 +164,8 @@ const github = JSON.parse(readData('github.json'));
 const version = readData('version.txt').trim();
 const progress = JSON.parse(readData('progress.json'));
 
-// Edge case pools for the paste and see demo, taken from the built library
-// (npm run build first) so the page tries the same values as the CLI.
+// Edge case pools for the demo, taken from the built library (npm run build
+// first) so the page tries the same values as the CLI.
 const { edgeValues } = await import(pathToFileURL(join(root, 'dist', 'index.js')).href);
 function encodeValue(v) {
   if (typeof v === 'number') return Object.is(v, -0) ? { $n: '-0' } : Number.isFinite(v) ? v : { $n: String(v) };
@@ -184,96 +197,113 @@ const runData = {
 
 // ---------- Guides ----------
 
-const guides = readdirSync(join(root, 'site', 'guides'))
-  .filter((f) => f.endsWith('.html'))
-  .map((f) => {
-    const src = readFileSync(join(root, 'site', 'guides', f), 'utf8');
+function readGuides(l) {
+  return GUIDES.map((g) => {
+    const src = readFileSync(join(guideSrcDir(l), `${g.slug}.html`), 'utf8').replace(/\r\n/g, '\n');
     const m = /^<!--meta\n([\s\S]*?)\n-->\n([\s\S]*)$/.exec(src);
-    if (!m) throw new Error(`site/guides/${f}: missing meta comment`);
+    if (!m) throw new Error(`site/guides/${l}/${g.slug}.html: missing meta comment`);
     return { meta: JSON.parse(m[1]), body: m[2] };
   });
-for (const g of GUIDES) if (!guides.find((x) => x.meta.slug === g.slug)) throw new Error(`missing guide source ${g.slug}`);
-for (const slug of Object.keys(NOTES)) if (!guides.find((x) => x.meta.slug === slug)) throw new Error(`notes for unknown guide ${slug}`);
+}
+const guidesBy = Object.fromEntries(LANGS.map((l) => [l, readGuides(l)]));
+const notesBy = Object.fromEntries(LANGS.map((l) => [l, l === 'en' ? NOTES : JSON.parse(readFileSync(join(guideSrcDir(l), 'notes.json'), 'utf8'))]));
+for (const l of LANGS) {
+  for (const slug of Object.keys(notesBy[l])) if (!GUIDES.find((g) => g.slug === slug)) throw new Error(`${l}: notes for unknown guide ${slug}`);
+}
+
+// ---------- Text rules ----------
+
+// Hyphenated words never break at the hyphen: outside code, wrap them in a
+// no wrap span. Only text inside <body>, never inside code, scripts or SVG.
+const SKIP = new Set(['code', 'pre', 'script', 'style', 'textarea', 'kbd', 'svg', 'title', 'template', 'noscript']);
+function keepHyphens(html) {
+  const start = html.indexOf('<body');
+  if (start < 0) return html;
+  const head = html.slice(0, start);
+  const parts = html.slice(start).split(/(<[^>]+>)/);
+  const stack = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p.startsWith('<')) {
+      const m = /^<(\/)?([a-zA-Z0-9-]+)/.exec(p);
+      if (m && SKIP.has(m[2].toLowerCase()) && !p.endsWith('/>')) {
+        if (m[1]) stack.pop();
+        else stack.push(m[2]);
+      }
+      continue;
+    }
+    if (stack.length || !p.includes('-')) continue;
+    parts[i] = p.replace(/(?<![\p{L}\p{N}_-])[\p{Script=Latin}\p{N}]+(?:-[\p{Script=Latin}\p{N}]+)+(?![\p{L}\p{N}_-])/gu, (w) => `<span class="bh-nw">${w}</span>`);
+  }
+  return head + parts.join('');
+}
 
 // ---------- Pages ----------
 
 const out = {};
-const ctx = { report, github, version, frame };
+const searchBy = {};
 
-out['index.html'] = page(
-  {
-    kind: 'home',
-    path: '',
-    nav: '',
-    title: 'breakhound: find bugs in JavaScript libraries automatically',
-    description: 'breakhound finds bugs in JavaScript and TypeScript libraries with one command. Paste two versions of a function to see what changed.',
-    jsonld: homeJsonLd(),
-  },
-  homeBody(ctx),
-);
-
-for (const g of guides) {
+for (const l of LANGS) {
+  lang = l;
+  const t = T[l];
+  const R = l === 'en' ? '' : '../';
+  const D = dir(l);
+  const guides = guidesBy[l];
+  const metas = Object.fromEntries(guides.map((g) => [g.meta.slug, g.meta]));
+  const mk = (p, body) => page({ R, locales, ...p }, t, T, metas, body).replace(/\{\{R\}\}/g, R);
   codeId = 0;
-  const rendered = { ...g, body: renderBlocks(g.body) };
-  out[`${g.meta.slug}.html`] = page(
-    { kind: 'guide', path: `${g.meta.slug}.html`, nav: 'index', ogType: 'article', title: g.meta.title, description: g.meta.description, jsonld: guideJsonLd(g.meta) },
-    guideBody(rendered, guides),
+  out[`${D}index.html`] = mk(
+    { kind: 'home', path: '', nav: '', title: t.meta.homeTitle, description: t.meta.homeDesc, jsonld: homeJsonLd(t, SITE + D) },
+    homeBody({ report, github, version, frame, t, R }),
   );
-}
+  for (const g of guides) {
+    codeId = 0;
+    out[`${D}${g.meta.slug}.html`] = mk(
+      { kind: 'guide', path: `${g.meta.slug}.html`, nav: 'index', ogType: 'article', title: g.meta.title, description: g.meta.description, jsonld: guideJsonLd(g.meta, t) },
+      guideBody({ ...g, body: renderBlocks(g.body) }, guides, t, notesBy[l], R),
+    );
+  }
+  out[`${D}guides.html`] = mk({ kind: 'index', path: 'guides.html', nav: 'index', title: t.meta.guidesTitle, description: t.meta.guidesDesc, jsonld: indexJsonLd(guides, t) }, indexBody(guides, t));
 
-out['guides.html'] = page(
-  {
-    kind: 'index',
-    path: 'guides.html',
-    nav: 'index',
-    title: 'breakhound guides: the case index of JavaScript bugs',
-    description: 'Four guides on the bugs breakhound looks for and on running it in CI.',
-    jsonld: indexJsonLd(guides),
-  },
-  indexBody(guides),
-);
+  // The search index of this language.
+  const s = t.search;
+  const search = s.pages.map(([title, sub, url]) => ({ kind: 'Page', title, sub, url }));
+  ORACLES.forEach((o, i) => search.push({ kind: 'Oracle', title: `${t.oracles[o.rule].name} (${o.rule})`, sub: `${s.caseLabel} ${String(i + 1).padStart(2, '0')}: ${t.oracles[o.rule].sum}`, url: `./#case-${o.rule}` }));
+  for (const g of guides) {
+    search.push({ kind: 'Guide', title: g.meta.h1, sub: g.meta.description, url: `${g.meta.slug}.html` });
+    for (const m of g.body.matchAll(/<section id="([^"]+)"><h2>([\s\S]*?)<\/h2>/g)) search.push({ kind: 'Section', title: m[2].replace(/<[^>]+>/g, ''), sub: g.meta.crumb, url: `${g.meta.slug}.html#${m[1]}` });
+    for (const f of g.meta.faq) search.push({ kind: 'Question', title: f.q.replace(/<[^>]+>/g, ''), sub: g.meta.crumb, url: `${g.meta.slug}.html#faq` });
+  }
+  for (const [q] of t.faq.items) search.push({ kind: 'Question', title: q, sub: s.homeFaq, url: './#faq' });
+  searchBy[l] = search.map((e) => ({ ...e, kindLabel: s.kinds[e.kind] }));
+}
 
 // The 404 page is served at any missing path, so its links are rooted.
 // Only plain attributes: Voodoo bindings such as :href hold expressions.
+lang = 'en';
 const rootLinks = (html) => html.replace(/(?<=\s)(href|src)="(?![a-z]+:|#|\/)([^"]*)"/g, (_, a, v) => `${a}="/breakhound/${v.replace(/^\.\//, '')}"`);
 out['404.html'] = rootLinks(
-  page(
-    {
-      kind: 'notfound',
-      path: '404.html',
-      noindex: true,
-      title: 'Page not found | breakhound',
-      description: 'This page could not be found.',
-    },
-    notFoundBody(),
-  ),
+  page({ R: '', locales, kind: 'notfound', path: '404.html', noindex: true, title: T.en.meta.nfTitle, description: T.en.meta.nfDesc }, T.en, T, Object.fromEntries(guidesBy.en.map((g) => [g.meta.slug, g.meta])), notFoundBody(T)).replace(/\{\{R\}\}/g, ''),
 );
-
-// ---------- Search index ----------
-
-const search = [];
-search.push({ kind: 'Page', title: 'Paste and see', sub: 'Compare two versions of a function in the browser', url: './#try' });
-search.push({ kind: 'Page', title: 'Live terminal', sub: 'Run breakhound on the buggy fixture', url: './#terminal' });
-search.push({ kind: 'Page', title: 'Case index', sub: 'Every guide and oracle', url: 'guides.html' });
-search.push({ kind: 'Page', title: 'Evidence board', sub: 'The merged fixes behind each oracle', url: './#board' });
-search.push({ kind: 'Page', title: 'CI job summary', sub: 'GitHub Actions annotations and summary', url: './#ci' });
-ORACLES.forEach((o, i) => search.push({ kind: 'Oracle', title: `${o.name} (${o.rule})`, sub: `Case ${String(i + 1).padStart(2, '0')}: ${o.sum}`, url: `./#case-${o.rule}` }));
-for (const g of GUIDES) {
-  const src = guides.find((x) => x.meta.slug === g.slug);
-  search.push({ kind: 'Guide', title: src.meta.h1, sub: src.meta.description, url: `${g.slug}.html` });
-  for (const m of src.body.matchAll(/<section id="([^"]+)"><h2>([\s\S]*?)<\/h2>/g)) {
-    search.push({ kind: 'Section', title: m[2].replace(/<[^>]+>/g, ''), sub: g.short, url: `${g.slug}.html#${m[1]}` });
-  }
-  for (const f of src.meta.faq) search.push({ kind: 'Question', title: f.q.replace(/<[^>]+>/g, ''), sub: g.short, url: `${g.slug}.html#faq` });
-}
-for (const [q] of FAQ) search.push({ kind: 'Question', title: q, sub: 'Home FAQ', url: './#faq' });
+for (const k of Object.keys(out)) out[k] = keepHyphens(out[k]);
 
 // ---------- Sitemap ----------
 
-const urls = ['', 'guides.html', ...GUIDES.map((g) => `${g.slug}.html`)];
+const paths = ['', 'guides.html', ...GUIDES.map((g) => `${g.slug}.html`)];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${UPDATED}</lastmod><changefreq>${u ? 'monthly' : 'weekly'}</changefreq><priority>${u ? (u === 'guides.html' ? '0.9' : '0.8') : '1.0'}</priority></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${paths
+  .flatMap((p) =>
+    LANGS.map(
+      (l) => `  <url>
+    <loc>${SITE}${dir(l)}${p}</loc>
+    <lastmod>${UPDATED}</lastmod>
+${LANGS.map((a) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[a]}" href="${SITE}${dir(a)}${p}"/>`).join('\n')}
+    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${p}"/>
+  </url>`,
+    ),
+  )
+  .join('\n')}
 </urlset>
 `;
 
@@ -281,7 +311,7 @@ ${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${UPDATED}</lastmod><ch
 
 const files = {
   ...out,
-  'search.json': `${JSON.stringify(search)}\n`,
+  ...Object.fromEntries(LANGS.map((l) => [`${dir(l)}search.json`, `${JSON.stringify(searchBy[l])}\n`])),
   'assets/run.json': `${JSON.stringify(runData)}\n`,
   // ASCII only: every non ASCII code unit (emoji included) is a \u escape.
   'assets/edge-values.json': `${JSON.stringify(edgePools).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}\n`,
@@ -289,9 +319,7 @@ const files = {
   'robots.txt': `User-agent: *\nAllow: /\nDisallow: /404.html\n\nSitemap: ${SITE}sitemap.xml\n`,
   '.nojekyll': '',
 };
-for (const theme of ['light', 'dark']) {
-  for (const [name, svg] of Object.entries(standalone(theme))) files[`assets/art/${theme}/${name}`] = svg;
-}
+for (const [name, svg] of Object.entries(standalone())) files[`assets/${name}`] = svg;
 // Special dates: the art lives in assets/seasons/<id>/ (keys starting with
 // ../ are relative to the repository root) and is copied into the site.
 for (const [name, svg] of Object.entries(seasonFiles())) {
@@ -309,16 +337,20 @@ files['seasons.js'] = `${readFileSync(join(root, 'assets', 'seasons', 'seasons.j
 // House rules for every generated file.
 const problems = [];
 for (const [name, content] of Object.entries(files)) {
-  if (content.includes(String.fromCharCode(0x2013)) || content.includes(String.fromCharCode(0x2014))) problems.push(`${name}: contains an en or em dash`);
+  if (/[\u2013\u2014\u2015]/.test(content)) problems.push(`${name}: contains an en or em dash`);
   if (/\p{Extended_Pictographic}/u.test(content.replace(/\\u\{1F600\}/g, ''))) problems.push(`${name}: contains an emoji`);
   if (/tailwind/i.test(content)) problems.push(`${name}: names another CSS framework`);
   if (name.endsWith('.html')) {
     // Voodoo reads { expressions } in text, so braces must stay inside code.
-    const text = content
-      .replace(/<(script|style|pre|code|kbd|samp|textarea|template|noscript)\b[\s\S]*?<\/\1>/g, '')
-      .replace(/<[^>]+>/g, '');
+    const text = content.replace(/<(script|style|pre|code|kbd|samp|textarea|template|noscript)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '');
     const brace = /.{0,40}[{}].{0,40}/.exec(text);
     if (brace) problems.push(`${name}: braces outside code would be read by Voodoo: ${brace[0]}`);
+    if (/\{\{R\}\}/.test(content)) problems.push(`${name}: unresolved asset root`);
+    if ((content.match(/<h1[\s>]/g) || []).length !== (name === '404.html' ? LANGS.length : 1)) problems.push(`${name}: needs exactly one h1`);
+    const title = /<title>([^<]*)<\/title>/.exec(content)?.[1] || '';
+    if (title.length > 60) problems.push(`${name}: title longer than 60 characters (${title.length})`);
+    const desc = /<meta name="description" content="([^"]*)"/.exec(content)?.[1] || '';
+    if (desc.length > 160) problems.push(`${name}: description longer than 160 characters (${desc.length})`);
   }
 }
 if (problems.length) {

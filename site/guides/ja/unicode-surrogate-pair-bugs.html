@@ -1,0 +1,228 @@
+<!--meta
+{
+  "slug": "unicode-surrogate-pair-bugs",
+  "title": "サロゲートペアと分断された絵文字 | breakhound",
+  "description": "JavaScript の文字列を slice すると絵文字が半分に切れる理由と、その直し方、breakhound での検出方法を解説します。",
+  "h1": "サロゲートペアと分断された絵文字",
+  "crumb": "サロゲートペア",
+  "lead": "JavaScript の文字列は UTF-16 なので、途中のインデックスで切ると絵文字の半分が残ることがあります。その半分が孤立サロゲートで、JSON、URL、描画を壊します。",
+  "readTime": "読了目安 3分",
+  "related": [
+    "timezone-bugs-javascript",
+    "negative-zero-javascript-bugs",
+    "automated-testing-in-github-actions"
+  ],
+  "faq": [
+    {
+      "q": "孤立サロゲートとは何ですか?",
+      "a": "<p>UTF-16 のサロゲートペアの片方だけが、相方なしで残ったものです。有効な文字ではなく、<code>encodeURIComponent</code>、<code>TextEncoder</code> のラウンドトリップ、多くのシリアライザを壊します。</p>"
+    },
+    {
+      "q": "コードポイント単位で切れば十分ですか?",
+      "a": "<p>孤立サロゲートは避けられますが、旗、肌の色の指定付きの絵文字、家族の絵文字などの書記素クラスタは、依然として不自然な断片に分割されることがあります。ユーザーに見える結果には <code>Intl.Segmenter</code> を使ってください。</p>"
+    },
+    {
+      "q": "文字列に孤立サロゲートが含まれていないか、どう確認すればよいですか?",
+      "a": "<p>Node 20以降では、<code>str.isWellFormed()</code> を呼び出します。それより古いランタイムでは、上で紹介した生成テストのように、対になっていない上位サロゲートまたは下位サロゲートにマッチする正規表現を使います。</p>"
+    },
+    {
+      "q": "<code>substr</code> も <code>slice</code> と同じ問題がありますか?",
+      "a": "<p>はい。<code>substr</code> は非推奨で、<code>slice</code> や <code>substring</code> と同様にコードユニットを数えるため、ペアを半分に切ってしまうことがあります。</p>"
+    },
+    {
+      "q": "絵文字のテストケースを自分で書く必要はありますか?",
+      "a": "<p>いいえ。breakhound は TypeScript の型を読み取り、すべての文字列引数に絵文字、旗、孤立サロゲートを自動的に与えます。実行するのは <code>npx breakhound ./my-lib</code> だけです。</p>"
+    }
+  ],
+  "jsonld": {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "サロゲートペアと分断された絵文字",
+        "description": "JavaScript の文字列を slice すると絵文字が半分に切れる理由と、その直し方、breakhound での検出方法を解説します。",
+        "url": "https://kwy404.github.io/breakhound/ja/unicode-surrogate-pair-bugs.html",
+        "mainEntityOfPage": "https://kwy404.github.io/breakhound/ja/unicode-surrogate-pair-bugs.html",
+        "image": "https://kwy404.github.io/breakhound/og.png",
+        "datePublished": "2026-10-12",
+        "dateModified": "2026-10-12",
+        "inLanguage": "ja",
+        "proficiencyLevel": "Intermediate",
+        "author": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "publisher": {
+          "@type": "Person",
+          "name": "Alexandre Kohler",
+          "url": "https://github.com/kwy404"
+        },
+        "about": {
+          "@type": "SoftwareApplication",
+          "name": "breakhound",
+          "url": "https://kwy404.github.io/breakhound/ja/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "孤立サロゲートとは何ですか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "UTF-16 のサロゲートペアの片方だけが、相方なしで残ったものです。有効な文字ではなく、encodeURIComponent、TextEncoder のラウンドトリップ、多くのシリアライザを壊します。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "コードポイント単位で切れば十分ですか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "孤立サロゲートは避けられますが、旗、肌の色の指定付きの絵文字、家族の絵文字などの書記素クラスタは、依然として不自然な断片に分割されることがあります。ユーザーに見える結果には Intl.Segmenter を使ってください。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "文字列に孤立サロゲートが含まれていないか、どう確認すればよいですか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Node 20以降では、str.isWellFormed() を呼び出します。それより古いランタイムでは、上で紹介した生成テストのように、対になっていない上位サロゲートまたは下位サロゲートにマッチする正規表現を使います。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "substr も slice と同じ問題がありますか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "はい。substr は非推奨で、slice や substring と同様にコードユニットを数えるため、ペアを半分に切ってしまうことがあります。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "絵文字のテストケースを自分で書く必要はありますか?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "いいえ。breakhound は TypeScript の型を読み取り、すべての文字列引数に絵文字、旗、孤立サロゲートを自動的に与えます。実行するのは npx breakhound ./my-lib だけです。"
+            }
+          }
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "breakhound",
+            "item": "https://kwy404.github.io/breakhound/ja/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "ガイド",
+            "item": "https://kwy404.github.io/breakhound/ja/guides.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "サロゲートペア",
+            "item": "https://kwy404.github.io/breakhound/ja/unicode-surrogate-pair-bugs.html"
+          }
+        ]
+      }
+    ]
+  }
+}
+-->
+<section id="what-is-a-surrogate-pair"><h2>サロゲートペアと孤立サロゲートとは</h2>
+<p>JavaScript の文字列は、16ビットのコードユニットの並びです。基本多言語面(BMP)の文字は1ユニットに収まります。U+FFFF を超えるもの(ほとんどの絵文字を含みます)は2ユニット必要で、上位サロゲート(0xD800 から 0xDBFF)に下位サロゲート(0xDC00 から 0xDFFF)が続きます。この2つがあわせてサロゲートペアになります。</p>
+<p><strong>孤立サロゲート</strong>とは、ペアの片方だけが相方なしで残ったものです。有効な文字ではありません。置換用の四角として表示され、<code>encodeURIComponent</code> は <code>URIError</code> を投げ、<code>TextEncoder</code> は何も言わずに U+FFFD に置き換え、多くの JSON シリアライザやデータベースは拒否するか、データを壊します。壊れた文字列が現れるのは、実際のテキストの、ちょうど悪い位置に絵文字があるときだけなので、このバグは気づきにくいのが特徴です。</p>
+</section>
+<section id="slice-substr-charat"><h2>slice、substr、charAt が絵文字を分割する仕組み</h2>
+<p><code>length</code>、<code>slice</code>、<code>substring</code>、<code>substr</code>、<code>charAt</code> はいずれも、文字ではなくコードユニットを数えます。絵文字1つの length は2です。</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="split.ts" data-bad="3">
+const s = 'hi \u{1F44B}';
+s.length;                    // 5, not 4
+s.slice(0, 4);               // 'hi \uD83D', a lone high surrogate
+[...s].slice(0, 4).join(''); // 'hi \u{1F44B}', code points are kept whole
+</pre>
+<p>よく問題になるメソッドと、それぞれが何を数えるかをまとめます。</p>
+<table>
+<tr><th>メソッド</th><th>数える単位</th><th>孤立サロゲートが残る可能性</th></tr>
+<tr><td><code>slice(a, b)</code>, <code>substring(a, b)</code></td><td>コードユニット</td><td>あり</td></tr>
+<tr><td><code>substr(a, n)</code></td><td>コードユニット</td><td>あり</td></tr>
+<tr><td><code>charAt(i)</code>, <code>str[i]</code></td><td>コードユニット</td><td>あり</td></tr>
+<tr><td><code>split('')</code></td><td>コードユニット</td><td>あり</td></tr>
+<tr><td><code>[...str]</code>, <code>for...of</code>, <code>Array.from</code></td><td>コードポイント</td><td>なし</td></tr>
+</table>
+<p>被害に遭いやすいのは、どのプロジェクトにもあるヘルパー関数です。省略記号付きの切り詰め、アバター用の頭文字の取得、桁幅に合わせた埋め込みや折り返しなどです。</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="truncate.ts" data-bad="3">
+export function truncate(text: string, max: number): string {
+  // bug: slice counts UTF-16 code units, so it can cut an emoji in half
+  return text.length &gt; max ? text.slice(0, max) : text;
+}
+
+export function initials(name: string): string {
+  return name.charAt(0).toUpperCase();
+}
+</pre>
+<p>入力が <code>'\u{1F600}'</code> で上限が1のとき、<code>truncate</code> は <code>'\uD83D'</code> を返します。絵文字で始まる名前に対しては、<code>initials</code> も同じ結果になります。</p>
+</section>
+<section id="real-bugs"><h2>実際に修正されたバグ</h2>
+<p>これは初心者のミスではありません。<a href="https://github.com/google/budoux/pull/1411">google/budoux#1411</a> と <a href="https://github.com/microsoft/vscode-js-debug/pull/2423">microsoft/vscode-js-debug#2423</a> で修正され、どちらもマージされました。これらは Unicode をよく知る人たちがメンテナンスしているプロジェクトですが、それでもバグは入り込みました。ユニットテストが、切断位置に絵文字を置くことはめったにないからです。教訓は、記憶に頼ることはできず、境界にあえて当たる入力が必要だということです。</p>
+</section>
+<section id="how-to-fix-it"><h2>修正方法</h2>
+<p>最小限の修正は、コードユニットではなくコードポイントで処理することです。</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="truncate.ts" data-ok="3">
+export function truncate(text: string, max: number): string {
+  const chars = Array.from(text);
+  return chars.length &gt; max ? chars.slice(0, max).join('') : text;
+}
+
+export function initials(name: string): string {
+  const [first = ''] = Array.from(name);
+  return first.toUpperCase();
+}
+</pre>
+<p>これで孤立サロゲートはなくなりますが、コードポイントはユーザーが1文字として見ているものとは一致しません。旗、肌の色の指定付きの絵文字、家族の絵文字は、複数のコードポイントが結合されたものですし、結合用のアクセント記号も別のコードポイントです。ユーザーが知覚する文字が必要な場合は、<code>granularity: 'grapheme'</code> を指定した <code>Intl.Segmenter</code> を使ってください。</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="graphemes.ts">
+export function truncateGraphemes(text: string, max: number): string {
+  const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  const parts = Array.from(seg.segment(text), (s) =&gt; s.segment);
+  return parts.length &gt; max ? parts.slice(0, max).join('') : text;
+}
+</pre>
+<p>出力の境界での最後の砦として、<code>String.prototype.toWellFormed()</code>(Node 20以降)は孤立サロゲートを U+FFFD に置き換え、<code>isWellFormed()</code> で事前に確認できます。これらは被害を抑えるために使うもので、原因を隠すために使ってはいけません。</p>
+</section>
+<section id="how-breakhound-catches-it"><h2>breakhound が孤立サロゲートを見つける仕組み</h2>
+<p>breakhound は、すべての <code>string</code> 引数に対して、edgegoat パッケージのエッジケース(絵文字、旗、孤立サロゲート、その他の扱いにくい Unicode)と、切断位置を動かす数値引数を生成します。各呼び出しはタイムアウト付きの分離された子プロセスで実行されます。そして <code>lone-surrogate-output</code> ルールが結果のすべての文字列を検査し、壊れた文字列を生成する最短の入力を報告します。</p>
+<pre data-kind="terminal" data-lang="bash">
+npx breakhound ./my-lib --rules lone-surrogate-output
+</pre>
+<pre data-kind="output" data-lang="text" data-title="Terminal output">
+breakhound v0.1.0  buggy-lib@1.0.0 (local)
+23 functions analyzed, 1 skipped | 4444 calls | 6 time zones | seed 42 | 6.8s
+
+HIGH (2)
+  [lone-surrogate-output] truncate returns a string with a lone surrogate (confidence high)
+    truncate('\u{1F600}', 1)  -&gt; '\ud83d'
+  [lone-surrogate-output] initials returns a string with a lone surrogate (confidence high)
+    initials('\u{1F600}')  -&gt; '\ud83d'
+</pre>
+<p>各検出結果には、再現スクリプトと、リグレッションテストとしてそのまま使える Vitest のテストが含まれています。</p>
+<pre data-kind="editor" data-numbered data-lang="ts" data-title="truncate.test.ts">
+import { expect, test } from 'vitest';
+import { truncate } from 'my-lib';
+
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?&lt;![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+test("truncate returns well formed UTF-16", () =&gt; {
+  const result = truncate('\u{1F600}', 1);
+  expect(result).not.toMatch(LONE_SURROGATE);
+});
+</pre>
+<p>同じ実行で、クラッシュ、<code>NaN</code> の漏れ、タイムゾーン依存の出力も報告されるので、1つのコマンドで文字列以外もカバーできます。ルールの全一覧は<a href="./#cases">8つのケースファイル</a>を、日付に関する話は<a href="timezone-bugs-javascript.html">タイムゾーンのバグ</a>を参照してください。</p>
+<div class="callout"><p>breakhound は解析対象のパッケージのコードを実行します。信頼できるコードに対して実行するか、コンテナの中で実行してください。</p></div>
+</section>
