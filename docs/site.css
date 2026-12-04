@@ -79,7 +79,7 @@ a { color: inherit; }
 .search-btn:hover { border-color: var(--ev); color: var(--foreground); }
 .search-label { min-width: 5.5rem; text-align: left; }
 .theme-btn .ic { display: none; }
-.theme-btn[data-voodoo-theme-mode="system"] .ti-system, .theme-btn[data-voodoo-theme-mode="light"] .ti-light, .theme-btn[data-voodoo-theme-mode="dark"] .ti-dark, .theme-btn:not([data-voodoo-theme-mode]) .ti-system { display: block; }
+.theme-btn[data-voodoo-theme="light"] .ti-light, .theme-btn[data-voodoo-theme="dark"] .ti-dark, .theme-btn:not([data-voodoo-theme]) .ti-light { display: block; }
 .nav-btn { display: none; }
 @media (max-width: 1023px) {
   .topnav { position: absolute; top: calc(var(--top) - 1px); left: 0; right: 0; flex-direction: column; margin: 0; padding: .5rem 1rem 1rem; background: var(--background); border-bottom: 1px solid var(--border); box-shadow: 0 20px 30px -20px rgb(0 0 0 / .3); display: none; }
