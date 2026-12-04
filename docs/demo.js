@@ -131,7 +131,7 @@ if (root) {
     const data = await loadPools();
     if (id !== runId) return;
     const started = performance.now();
-    worker = new Worker(`${ROOT}demo-worker.js`);
+    worker = new Worker(`${ROOT}demo-worker.js${new URL(import.meta.url).search}`);
     worker.onmessage = (e) => {
       const m = e.data;
       if (id !== runId) return;

@@ -3,7 +3,28 @@
 // Every page is built once per language. English lives at the root of docs/,
 // the other languages in docs/<lang>/. `R` is the relative path from a page to
 // the root (shared assets), and page links stay relative inside a language.
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { artImg, icon, sprite } from './art.mjs';
+
+// Pages ask for site.js, site.css, demo.js and seasons.js with ?v=<hash of their sources>, so a
+// browser never mixes a cached old script with a new page. demo.js passes the same ?v= on to the
+// worker it starts. seasons.js is generated from assets/seasons/seasons.js, so that is hashed.
+const root = fileURLToPath(new URL('../', import.meta.url));
+const ASSET_SOURCES = ['docs/site.js', 'docs/site.css', 'docs/demo.js', 'docs/demo-worker.js', 'assets/seasons/seasons.js'];
+let version;
+export function assetVersion() {
+  if (version) return version;
+  const h = createHash('sha256');
+  for (const rel of ASSET_SOURCES) {
+    const file = join(root, rel);
+    if (existsSync(file)) h.update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
+  }
+  version = h.digest('hex').slice(0, 10);
+  return version;
+}
 
 export const SITE = 'https://kwy404.github.io/breakhound/';
 export const LANGS = ['en', 'pt', 'es', 'ja'];
@@ -71,7 +92,7 @@ export function head(p, t) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 ${THEME_SNIPPET}${p.kind === 'home' && lang === 'en' ? `\n${LANG_SNIPPET}` : ''}
-<script src="${R}seasons.js"></script>
+<script src="${R}seasons.js?v=${assetVersion()}"></script>
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(p.description)}">
 ${p.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`}
@@ -102,10 +123,10 @@ ${LANGS.filter((l) => l !== lang).map((l) => `<meta property="og:locale:alternat
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&amp;family=Libre+Caslon+Display&amp;family=Nanum+Pen+Script&amp;family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400${jaFonts}&amp;display=swap">
 <link rel="stylesheet" href="${MONSOON_CSS}">
-<link rel="stylesheet" href="${R}site.css">
+<link rel="stylesheet" href="${R}site.css?v=${assetVersion()}">
 <script src="${VOODOO_JS}" data-manual defer></script>
 <script type="application/json" id="bh-i18n">${JSON.stringify(t.js).replace(/</g, '\\u003c')}</script>
-<script type="module" src="${R}site.js"></script>${p.kind === 'home' ? `\n<script type="module" src="${R}demo.js"></script>` : ''}${ld}
+<script type="module" src="${R}site.js?v=${assetVersion()}"></script>${p.kind === 'home' ? `\n<script type="module" src="${R}demo.js?v=${assetVersion()}"></script>` : ''}${ld}
 </head>`;
 }
 

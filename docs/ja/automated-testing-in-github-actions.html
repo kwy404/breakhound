@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <script>(function(){try{var t=localStorage.getItem('voodoo:theme');if(t&&t.charAt(0)==='"')t=JSON.parse(t);var r=document.documentElement;if(t==='light'||t==='dark'){r.setAttribute('data-theme',t);r.style.colorScheme='only '+t}else{r.removeAttribute('data-theme')}}catch(e){}})();</script>
-<script src="../seasons.js"></script>
+<script src="../seasons.js?v=7d0b4d9487"></script>
 <title>GitHub Actions で breakhound を実行する | breakhound</title>
 <meta name="description" content="新しいバグでプルリクエストを失敗させるワークフロー。アノテーション、ジョブサマリー、再現可能なシードにも対応します。">
 <link rel="canonical" href="https://kwy404.github.io/breakhound/ja/automated-testing-in-github-actions.html">
@@ -43,10 +43,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&amp;family=Libre+Caslon+Display&amp;family=Nanum+Pen+Script&amp;family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Zen+Old+Mincho:wght@400;700&amp;family=Sawarabi+Gothic&amp;display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.1/dist/monsoon.min.css">
-<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../site.css?v=7d0b4d9487">
 <script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.1/dist/voodoo.full.min.js" data-manual defer></script>
 <script type="application/json" id="bh-i18n">{"copied":"コピーしました","runAnnounce":"buggy-libでbreakhoundを実行しています","doneAnnounce":"実行が完了しました: {n}件の検出。それぞれ再現手順とVitestのテストが付いています。","writing":"レポートを書き込み中","hunting":"捜索中","notFound":"コマンドが見つかりません: {cmd}","tryCmd":"試してみてください: npx breakhound ./buggy-lib","helpCmds":"コマンド: npx breakhound ./buggy-lib, npx breakhound --help, npx breakhound --version, ls, clear","onlyFixture":"このページに記録されているのはbuggy-libのフィクスチャだけです。お使いのマシンでは、","sameHunt":"npx breakhound {target}で、そのパッケージに同じ捜索を実行できます。","seasonMode":"{name}モード","seasons":{"newyear":"お正月","carnival":"カーニバル","easter":"イースター","valentine":"バレンタイン","junina":"フェスタ・ジュニーナ","halloween":"ハロウィン","christmas":"クリスマス"},"seasonSniffAlt":"{name}の装いをしたbreakhoundのマスコット、Sniff","closed":{"default":"閉廷です。","halloween":"出力にお化けは1匹もいません。","christmas":"悪い子リストは空っぽです。","newyear":"新年はクリーンな状態で始まります。","carnival":"仮面も驚きもありません。","easter":"隠れた卵はありません。","valentine":"ぴったりの相性です。","junina":"燃えたものはありません。"},"demo":{"waitTitle":"{where}の有効なJavaScriptを待っています","whereOld":"旧バージョン","whereNew":"新バージョン","waitNote":"デモは素のJavaScriptを実行します。型はパラメータと戻り値には付けられますが、本体の中には書けません。","old":"旧","new":"新","gives":"の答え","inputs":"{n}件の入力","calls":"{n}回の呼び出し","sniffing":"捜索中","waiting":"待機中","stopped":"停止","ready":"準備完了","breaking":"破壊的","clean":"問題なし","bugsStamp":"バグ","differ":"{n}件の入力で答えが異なります","differOne":"1件の入力で答えが異なります","inCalls":"{calls}の中で。","same":"{n}件のすべての入力で答えが同じです。","newBugs":"このバージョンで新たに{n}件のバグがあります。","newBug":"このバージョンで新たに1件のバグがあります。","breakingH":"破壊的変更","throws":"例外を投げるようになりました","differs":"新しい答え","accepts":"受け付けるようになりました","more":"ほか{n}件の入力で答えが異なります","bugsFound":"{n}件のバグを検出","bugFound":"1件のバグを検出","noBugs":"{calls}の中でバグは見つかりませんでした。","pasteOld":"左に旧バージョンを貼り付けると、何が変わったかを確認できます。","bugsIn":"{what}のバグ","theNew":"新バージョン","alsoOld":"旧バージョンにもあり","newIn":"このバージョンで新規","moreInputs":"ほか{n}件の入力も","moreInput":"ほか1件の入力も","pasteNew":"新バージョンに関数を貼り付けてください","pasteNewNote":"旧バージョンを空にすると1つの関数のバグを探し、両方入力すると何が変わったかを確認できます。","stopTitle":"Sniffは4秒後に停止しました","stopBody":"呼び出しが戻ってこなかったため、関数が無限ループしている可能性があります","near":"付近:","stopNote":"お使いのマシンでは、CLIがすべての呼び出しをタイムアウト付きの子プロセスで実行し、ハングを検出として報告します。","couldNotRun":"コードを実行できませんでした","callsWord":"回の呼び出し","callWord":"回の呼び出し","titles":{"unexpected-crash":"有効な入力でのクラッシュ","lone-surrogate-output":"割れた絵文字","nan-leak":"NaNの漏出","negative-zero-sign":"消えたマイナス記号"},"why":{"unexpected-crash":"パラメータが受け付ける値に対して{err}を投げます","lone-surrogate-output":"サロゲートペアの片方だけを返します","nan-leak":"有限の数値に対してNaNを返します","negative-zero-sign":"{a}と{b}で同じテキストを出力します"}}}</script>
-<script type="module" src="../site.js"></script>
+<script type="module" src="../site.js?v=7d0b4d9487"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
