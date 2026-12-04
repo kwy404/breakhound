@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-04
+
+### Added
+
+- `--zones` rejects a name that is not an IANA time zone, with a "did you mean" hint (`America/New_Yrok` suggests `America/New_York`). The API (`hunt`) throws the same error.
+- The website is available in Portuguese, Spanish and Japanese, with `hreflang` links and a sitemap entry for every language. The READMEs are also in all four languages, under `i18n/`.
+
+### Changed
+
+- edgegoat 1.1, so the hunt uses its newer edge case pools.
+- The documentation site is redrawn as a courtroom sketch pad: hand drawn illustrations, a working light and dark theme, custom controls, a reading progress bar on guides and a new social image. It is built with Monsoon 0.2.1, Voodoo.js 1.1.1 and glyphfox 1.4.0 icons.
+- CI uses `actions/checkout@v7` and `actions/setup-node@v7`, and the GitHub Actions guide shows the same versions.
+
+### Fixed
+
+- `--only` with a pattern that matches no exported function reported a clean run on zero functions. It now stops with an error that lists the exported names and suggests the closest one.
+- `--timeout 0`, `--max-calls 0` and fractional values such as `--max-calls 2.5` were accepted and gave confusing runs. `--seed` now takes a whole number of 0 or more, and `--max-calls` and `--timeout` a whole number of 1 or more.
+
 ## [1.1.0] - 2026-10-17
 
 ### Added
@@ -55,7 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Terminal and JSON output.
 - `--fail-on` option to make breakhound exit with a non zero code in CI.
 
-[Unreleased]: https://github.com/kwy404/breakhound/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/kwy404/breakhound/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/kwy404/breakhound/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/kwy404/breakhound/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/kwy404/breakhound/compare/v0.1.1...v1.0.0
 [0.1.1]: https://github.com/kwy404/breakhound/compare/v0.1.0...v0.1.1
